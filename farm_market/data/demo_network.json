@@ -1,35 +1,371 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "farms": [
-    {"id": "farm-agra-wheat", "name": "GreenFields Wheat Collective", "region": "Agra, Uttar Pradesh", "commodity": "wheat", "available_kg": 12000, "quality_score": 94},
-    {"id": "farm-bulandshahr-potato", "name": "Bulandshahr Potato Growers", "region": "Bulandshahr, Uttar Pradesh", "commodity": "potato", "available_kg": 8200, "quality_score": 91},
-    {"id": "farm-kanpur-tomato", "name": "Kanpur Fresh Produce Co-op", "region": "Kanpur, Uttar Pradesh", "commodity": "tomato", "available_kg": 5600, "quality_score": 96},
-    {"id": "farm-lucknow-mango", "name": "Awadh Mango Farms", "region": "Malihabad, Uttar Pradesh", "commodity": "mango", "available_kg": 3600, "quality_score": 98},
-    {"id": "farm-bareilly-onion", "name": "Rohilkhand Onion Producers", "region": "Bareilly, Uttar Pradesh", "commodity": "onion", "available_kg": 6800, "quality_score": 90}
+    {
+      "id": "farm-agra-wheat",
+      "name": "GreenFields Wheat Collective",
+      "region": "Agra, Uttar Pradesh",
+      "commodity": "wheat",
+      "available_kg": 12000,
+      "quality_score": 94
+    },
+    {
+      "id": "farm-bulandshahr-potato",
+      "name": "Bulandshahr Potato Growers",
+      "region": "Bulandshahr, Uttar Pradesh",
+      "commodity": "potato",
+      "available_kg": 8200,
+      "quality_score": 91
+    },
+    {
+      "id": "farm-kanpur-tomato",
+      "name": "Kanpur Fresh Produce Co-op",
+      "region": "Kanpur, Uttar Pradesh",
+      "commodity": "tomato",
+      "available_kg": 5600,
+      "quality_score": 96
+    },
+    {
+      "id": "farm-lucknow-mango",
+      "name": "Awadh Mango Farms",
+      "region": "Malihabad, Uttar Pradesh",
+      "commodity": "mango",
+      "available_kg": 3600,
+      "quality_score": 98
+    },
+    {
+      "id": "farm-bareilly-onion",
+      "name": "Rohilkhand Onion Producers",
+      "region": "Bareilly, Uttar Pradesh",
+      "commodity": "onion",
+      "available_kg": 6800,
+      "quality_score": 90
+    }
   ],
   "markets": [
-    {"id": "market-delhi-wheat", "name": "Azadpur Wheat Buyers", "region": "Delhi", "commodity": "wheat", "demand_kg": 8500, "min_quality_score": 85, "max_transit_hours": 18},
-    {"id": "market-lucknow-wheat", "name": "Dubagga Grain Market", "region": "Lucknow, Uttar Pradesh", "commodity": "wheat", "demand_kg": 4200, "min_quality_score": 88, "max_transit_hours": 12},
-    {"id": "market-delhi-potato", "name": "Azadpur Potato Buyers", "region": "Delhi", "commodity": "potato", "demand_kg": 5200, "min_quality_score": 82, "max_transit_hours": 16},
-    {"id": "market-lucknow-potato", "name": "Sitapur Road Produce Market", "region": "Lucknow, Uttar Pradesh", "commodity": "potato", "demand_kg": 2800, "min_quality_score": 86, "max_transit_hours": 10},
-    {"id": "market-kanpur-tomato", "name": "Chakeri Fresh Market", "region": "Kanpur, Uttar Pradesh", "commodity": "tomato", "demand_kg": 2600, "min_quality_score": 90, "max_transit_hours": 8},
-    {"id": "market-lucknow-tomato", "name": "Naveen Galla Mandi", "region": "Lucknow, Uttar Pradesh", "commodity": "tomato", "demand_kg": 2100, "min_quality_score": 92, "max_transit_hours": 7},
-    {"id": "market-delhi-mango", "name": "Ghazipur Mango Buyers", "region": "Delhi", "commodity": "mango", "demand_kg": 1200, "min_quality_score": 94, "max_transit_hours": 14},
-    {"id": "market-lucknow-mango", "name": "Malihabad Local Buyers", "region": "Lucknow, Uttar Pradesh", "commodity": "mango", "demand_kg": 1900, "min_quality_score": 94, "max_transit_hours": 5},
-    {"id": "market-lucknow-onion", "name": "Dubagga Onion Buyers", "region": "Lucknow, Uttar Pradesh", "commodity": "onion", "demand_kg": 3300, "min_quality_score": 84, "max_transit_hours": 10},
-    {"id": "market-delhi-onion", "name": "Ghazipur Onion Buyers", "region": "Delhi", "commodity": "onion", "demand_kg": 2500, "min_quality_score": 86, "max_transit_hours": 16}
+    {
+      "id": "market-delhi-wheat",
+      "name": "Azadpur Wheat Buyers",
+      "region": "Delhi",
+      "commodity": "wheat",
+      "demand_kg": 8500,
+      "min_quality_score": 85,
+      "max_transit_hours": 18,
+      "expected_sale_price_inr_per_kg": 29
+    },
+    {
+      "id": "market-lucknow-wheat",
+      "name": "Dubagga Grain Market",
+      "region": "Lucknow, Uttar Pradesh",
+      "commodity": "wheat",
+      "demand_kg": 4200,
+      "min_quality_score": 88,
+      "max_transit_hours": 12,
+      "expected_sale_price_inr_per_kg": 27
+    },
+    {
+      "id": "market-delhi-potato",
+      "name": "Azadpur Potato Buyers",
+      "region": "Delhi",
+      "commodity": "potato",
+      "demand_kg": 5200,
+      "min_quality_score": 82,
+      "max_transit_hours": 16,
+      "expected_sale_price_inr_per_kg": 22
+    },
+    {
+      "id": "market-lucknow-potato",
+      "name": "Sitapur Road Produce Market",
+      "region": "Lucknow, Uttar Pradesh",
+      "commodity": "potato",
+      "demand_kg": 2800,
+      "min_quality_score": 86,
+      "max_transit_hours": 10,
+      "expected_sale_price_inr_per_kg": 19
+    },
+    {
+      "id": "market-kanpur-tomato",
+      "name": "Chakeri Fresh Market",
+      "region": "Kanpur, Uttar Pradesh",
+      "commodity": "tomato",
+      "demand_kg": 2600,
+      "min_quality_score": 90,
+      "max_transit_hours": 8,
+      "expected_sale_price_inr_per_kg": 25
+    },
+    {
+      "id": "market-lucknow-tomato",
+      "name": "Naveen Galla Mandi",
+      "region": "Lucknow, Uttar Pradesh",
+      "commodity": "tomato",
+      "demand_kg": 2100,
+      "min_quality_score": 92,
+      "max_transit_hours": 7,
+      "expected_sale_price_inr_per_kg": 23
+    },
+    {
+      "id": "market-delhi-mango",
+      "name": "Ghazipur Mango Buyers",
+      "region": "Delhi",
+      "commodity": "mango",
+      "demand_kg": 1200,
+      "min_quality_score": 94,
+      "max_transit_hours": 14,
+      "expected_sale_price_inr_per_kg": 82
+    },
+    {
+      "id": "market-lucknow-mango",
+      "name": "Malihabad Local Buyers",
+      "region": "Lucknow, Uttar Pradesh",
+      "commodity": "mango",
+      "demand_kg": 1900,
+      "min_quality_score": 94,
+      "max_transit_hours": 5,
+      "expected_sale_price_inr_per_kg": 70
+    },
+    {
+      "id": "market-lucknow-onion",
+      "name": "Dubagga Onion Buyers",
+      "region": "Lucknow, Uttar Pradesh",
+      "commodity": "onion",
+      "demand_kg": 3300,
+      "min_quality_score": 84,
+      "max_transit_hours": 10,
+      "expected_sale_price_inr_per_kg": 28
+    },
+    {
+      "id": "market-delhi-onion",
+      "name": "Ghazipur Onion Buyers",
+      "region": "Delhi",
+      "commodity": "onion",
+      "demand_kg": 2500,
+      "min_quality_score": 86,
+      "max_transit_hours": 16,
+      "expected_sale_price_inr_per_kg": 31
+    }
   ],
   "lanes": [
-    {"id": "lane-agra-delhi-wheat", "farm_id": "farm-agra-wheat", "market_id": "market-delhi-wheat", "cost_inr_per_kg": 5.4, "capacity_kg": 7200, "transit_hours": 9, "enabled": true},
-    {"id": "lane-agra-lucknow-wheat", "farm_id": "farm-agra-wheat", "market_id": "market-lucknow-wheat", "cost_inr_per_kg": 4.2, "capacity_kg": 5000, "transit_hours": 6, "enabled": true},
-    {"id": "lane-bulandshahr-delhi-potato", "farm_id": "farm-bulandshahr-potato", "market_id": "market-delhi-potato", "cost_inr_per_kg": 3.6, "capacity_kg": 4800, "transit_hours": 5, "enabled": true},
-    {"id": "lane-bulandshahr-lucknow-potato", "farm_id": "farm-bulandshahr-potato", "market_id": "market-lucknow-potato", "cost_inr_per_kg": 3.1, "capacity_kg": 3000, "transit_hours": 4, "enabled": true},
-    {"id": "lane-kanpur-kanpur-tomato", "farm_id": "farm-kanpur-tomato", "market_id": "market-kanpur-tomato", "cost_inr_per_kg": 1.8, "capacity_kg": 2700, "transit_hours": 2, "enabled": true},
-    {"id": "lane-kanpur-kanpur-tomato-priority", "farm_id": "farm-kanpur-tomato", "market_id": "market-kanpur-tomato", "cost_inr_per_kg": 1.9, "capacity_kg": 2600, "transit_hours": 1, "enabled": true},
-    {"id": "lane-kanpur-lucknow-tomato", "farm_id": "farm-kanpur-tomato", "market_id": "market-lucknow-tomato", "cost_inr_per_kg": 2.5, "capacity_kg": 2400, "transit_hours": 3, "enabled": true},
-    {"id": "lane-mango-delhi", "farm_id": "farm-lucknow-mango", "market_id": "market-delhi-mango", "cost_inr_per_kg": 7.2, "capacity_kg": 1300, "transit_hours": 10, "enabled": true},
-    {"id": "lane-mango-lucknow", "farm_id": "farm-lucknow-mango", "market_id": "market-lucknow-mango", "cost_inr_per_kg": 1.2, "capacity_kg": 2000, "transit_hours": 2, "enabled": true},
-    {"id": "lane-bareilly-lucknow-onion", "farm_id": "farm-bareilly-onion", "market_id": "market-lucknow-onion", "cost_inr_per_kg": 2.8, "capacity_kg": 3500, "transit_hours": 5, "enabled": true},
-    {"id": "lane-bareilly-delhi-onion", "farm_id": "farm-bareilly-onion", "market_id": "market-delhi-onion", "cost_inr_per_kg": 4.7, "capacity_kg": 2800, "transit_hours": 11, "enabled": true}
+    {
+      "id": "lane-agra-delhi-wheat",
+      "farm_id": "farm-agra-wheat",
+      "market_id": "market-delhi-wheat",
+      "cost_inr_per_kg": 5.4,
+      "capacity_kg": 7200,
+      "transit_hours": 9,
+      "enabled": true,
+      "distance_km": 220
+    },
+    {
+      "id": "lane-agra-lucknow-wheat",
+      "farm_id": "farm-agra-wheat",
+      "market_id": "market-lucknow-wheat",
+      "cost_inr_per_kg": 4.2,
+      "capacity_kg": 5000,
+      "transit_hours": 6,
+      "enabled": true,
+      "distance_km": 335
+    },
+    {
+      "id": "lane-bulandshahr-delhi-potato",
+      "farm_id": "farm-bulandshahr-potato",
+      "market_id": "market-delhi-potato",
+      "cost_inr_per_kg": 3.6,
+      "capacity_kg": 4800,
+      "transit_hours": 5,
+      "enabled": true,
+      "distance_km": 120
+    },
+    {
+      "id": "lane-bulandshahr-lucknow-potato",
+      "farm_id": "farm-bulandshahr-potato",
+      "market_id": "market-lucknow-potato",
+      "cost_inr_per_kg": 3.1,
+      "capacity_kg": 3000,
+      "transit_hours": 4,
+      "enabled": true,
+      "distance_km": 420
+    },
+    {
+      "id": "lane-kanpur-kanpur-tomato",
+      "farm_id": "farm-kanpur-tomato",
+      "market_id": "market-kanpur-tomato",
+      "cost_inr_per_kg": 1.8,
+      "capacity_kg": 2700,
+      "transit_hours": 2,
+      "enabled": true,
+      "distance_km": 18
+    },
+    {
+      "id": "lane-kanpur-kanpur-tomato-priority",
+      "farm_id": "farm-kanpur-tomato",
+      "market_id": "market-kanpur-tomato",
+      "cost_inr_per_kg": 1.9,
+      "capacity_kg": 2600,
+      "transit_hours": 1,
+      "enabled": true,
+      "distance_km": 18
+    },
+    {
+      "id": "lane-kanpur-lucknow-tomato",
+      "farm_id": "farm-kanpur-tomato",
+      "market_id": "market-lucknow-tomato",
+      "cost_inr_per_kg": 2.5,
+      "capacity_kg": 2400,
+      "transit_hours": 3,
+      "enabled": true,
+      "distance_km": 90
+    },
+    {
+      "id": "lane-mango-delhi",
+      "farm_id": "farm-lucknow-mango",
+      "market_id": "market-delhi-mango",
+      "cost_inr_per_kg": 7.2,
+      "capacity_kg": 1300,
+      "transit_hours": 10,
+      "enabled": true,
+      "distance_km": 550
+    },
+    {
+      "id": "lane-mango-lucknow",
+      "farm_id": "farm-lucknow-mango",
+      "market_id": "market-lucknow-mango",
+      "cost_inr_per_kg": 1.2,
+      "capacity_kg": 2000,
+      "transit_hours": 2,
+      "enabled": true,
+      "distance_km": 45
+    },
+    {
+      "id": "lane-bareilly-lucknow-onion",
+      "farm_id": "farm-bareilly-onion",
+      "market_id": "market-lucknow-onion",
+      "cost_inr_per_kg": 2.8,
+      "capacity_kg": 3500,
+      "transit_hours": 5,
+      "enabled": true,
+      "distance_km": 260
+    },
+    {
+      "id": "lane-bareilly-delhi-onion",
+      "farm_id": "farm-bareilly-onion",
+      "market_id": "market-delhi-onion",
+      "cost_inr_per_kg": 4.7,
+      "capacity_kg": 2800,
+      "transit_hours": 11,
+      "enabled": true,
+      "distance_km": 250
+    }
+  ],
+  "lots": [
+    {
+      "id": "lot-agra-wheat-001",
+      "farm_id": "farm-agra-wheat",
+      "commodity": "wheat",
+      "quantity_kg": 12000,
+      "harvested_at": "2026-12-23T06:00:00Z",
+      "shelf_life_hours": 720,
+      "quality_score": 94,
+      "quality_decay_points_per_day": 0.1,
+      "required_storage": "ambient",
+      "procurement_cost_inr_per_kg": 20
+    },
+    {
+      "id": "lot-bulandshahr-potato-001",
+      "farm_id": "farm-bulandshahr-potato",
+      "commodity": "potato",
+      "quantity_kg": 8200,
+      "harvested_at": "2026-12-23T12:00:00Z",
+      "shelf_life_hours": 720,
+      "quality_score": 91,
+      "quality_decay_points_per_day": 0.35,
+      "required_storage": "ambient",
+      "procurement_cost_inr_per_kg": 11
+    },
+    {
+      "id": "lot-kanpur-tomato-001",
+      "farm_id": "farm-kanpur-tomato",
+      "commodity": "tomato",
+      "quantity_kg": 5600,
+      "harvested_at": "2026-12-23T18:00:00Z",
+      "shelf_life_hours": 120,
+      "quality_score": 96,
+      "quality_decay_points_per_day": 2.5,
+      "required_storage": "chilled",
+      "procurement_cost_inr_per_kg": 14
+    },
+    {
+      "id": "lot-malihabad-mango-001",
+      "farm_id": "farm-lucknow-mango",
+      "commodity": "mango",
+      "quantity_kg": 3600,
+      "harvested_at": "2026-12-22T18:00:00Z",
+      "shelf_life_hours": 168,
+      "quality_score": 98,
+      "quality_decay_points_per_day": 1.5,
+      "required_storage": "chilled",
+      "procurement_cost_inr_per_kg": 42
+    },
+    {
+      "id": "lot-bareilly-onion-001",
+      "farm_id": "farm-bareilly-onion",
+      "commodity": "onion",
+      "quantity_kg": 6800,
+      "harvested_at": "2026-12-22T06:00:00Z",
+      "shelf_life_hours": 720,
+      "quality_score": 90,
+      "quality_decay_points_per_day": 0.15,
+      "required_storage": "ambient",
+      "procurement_cost_inr_per_kg": 15
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "vehicle-chilled-01",
+      "name": "Reefer Medium 01",
+      "capacity_kg": 2000,
+      "cost_per_km_inr": 22,
+      "fixed_cost_per_trip_inr": 350,
+      "available_trips": 30,
+      "max_distance_km": 700,
+      "max_transit_hours": 36,
+      "refrigerated": true,
+      "enabled": true
+    },
+    {
+      "id": "vehicle-chilled-02",
+      "name": "Reefer Light 02",
+      "capacity_kg": 1200,
+      "cost_per_km_inr": 17,
+      "fixed_cost_per_trip_inr": 250,
+      "available_trips": 25,
+      "max_distance_km": 350,
+      "max_transit_hours": 18,
+      "refrigerated": true,
+      "enabled": true
+    },
+    {
+      "id": "vehicle-ambient-01",
+      "name": "Dry Freight 01",
+      "capacity_kg": 5000,
+      "cost_per_km_inr": 28,
+      "fixed_cost_per_trip_inr": 600,
+      "available_trips": 30,
+      "max_distance_km": 800,
+      "max_transit_hours": 48,
+      "refrigerated": false,
+      "enabled": true
+    },
+    {
+      "id": "vehicle-ambient-02",
+      "name": "Local Carrier 02",
+      "capacity_kg": 2500,
+      "cost_per_km_inr": 20,
+      "fixed_cost_per_trip_inr": 300,
+      "available_trips": 30,
+      "max_distance_km": 450,
+      "max_transit_hours": 24,
+      "refrigerated": false,
+      "enabled": true
+    }
   ]
 }
