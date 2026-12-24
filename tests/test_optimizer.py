@@ -35,7 +35,7 @@ class OptimizerTests(unittest.TestCase):
         self.assertGreater(result["total_cost_inr"], 0)
         self.assertEqual(len(result["lane_diagnostics"]), 10)
         self.assertEqual(len(result["market_analysis"]), 10)
-        self.assertTrue(any(not item["eligible"] for item in result["lane_diagnostics"]))
+        self.assertTrue(all(item["eligible"] for item in result["lane_diagnostics"]))
         self.assertIn("optimization_explanation", result)
 
     def test_residual_edges_allow_global_rerouting(self):
@@ -82,6 +82,15 @@ class OptimizerTests(unittest.TestCase):
         self.assertEqual(result["fulfillment_pct"], 100.0)
         self.assertEqual(result["shipped_kg"], 0)
 
+
+
+    def test_lane_diagnostics_explain_disabled_route(self):
+        network = json.loads(DEMO.read_text(encoding="utf-8"))
+        network["lanes"][0]["enabled"] = False
+        result = optimize_network(network)
+        diagnostic = next(item for item in result["lane_diagnostics"] if item["lane_id"] == "lane-agra-delhi-wheat")
+        self.assertFalse(diagnostic["eligible"])
+        self.assertIn("Lane is disabled.", diagnostic["reasons"])
 
 if __name__ == "__main__":
     unittest.main()
