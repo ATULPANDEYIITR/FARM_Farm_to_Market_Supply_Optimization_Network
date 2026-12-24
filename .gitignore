@@ -1,21 +1,43 @@
 # Operating system
 .DS_Store
 Thumbs.db
+Desktop.ini
 
 # IDE
 .vscode/
 .idea/
 
-# Logs
+# Logs and coverage
 *.log
+.coverage
+htmlcov/
 
-# Environment files
+# Environment files (keep the safe example template)
 .env
 .env.*
+!.env.example
 
-# C/C++
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local operator data and runtime files
+var/
+*.sqlite3
+
+# C/C++ and CMake
 build/
 cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+!Makefile
 *.o
 *.obj
 *.exe
@@ -24,8 +46,9 @@ cmake-build-*/
 *.a
 *.out
 
-# CMake
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
+# JavaScript tooling (no node dependencies are required by this project)
+node_modules/
+dist/
+
+# Docker
+.docker/
