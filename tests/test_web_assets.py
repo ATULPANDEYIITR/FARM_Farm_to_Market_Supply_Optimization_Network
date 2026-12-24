@@ -49,7 +49,7 @@ class WebAssetTests(unittest.TestCase):
     def test_advanced_controls_have_ui_and_event_handlers(self):
         for action in ("run-scenarios", "export-plan", "run-optimizer"):
             self.assertIn(f'data-action="{action}"', self.html)
-        for feature in ("runScenarios", "downloadPlanCsv", "saveRecordEdit", "deleteRecord", "renderActivity"):
+        for feature in ("runScenarios", "downloadPlanCsv", "saveRecordEdit", "deleteRecord", "renderActivity", "select-farm", "select-market"):
             self.assertIn(feature, self.javascript)
 
     def test_layout_supports_mobile_and_reduced_motion(self):
