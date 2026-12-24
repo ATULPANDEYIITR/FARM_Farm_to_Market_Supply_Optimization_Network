@@ -241,7 +241,7 @@ class ApiIntegrationTests(unittest.TestCase):
             "id": "vehicle-api-extra", "name": "API Carrier", "capacity_kg": 1000,
             "cost_per_km_inr": 12, "fixed_cost_per_trip_inr": 100,
             "available_trips": 3, "max_distance_km": 300,
-            "max_transit_hours": 24, "refrigerated": False, "enabled": True,
+            "max_transit_hours": 24, "refrigerated": False, "storage_capability": "ambient", "enabled": True,
         }
         status, _, body = self.request("/api/vehicles", vehicle, {"Content-Type": "application/json"})
         self.assertEqual(status, 201)
