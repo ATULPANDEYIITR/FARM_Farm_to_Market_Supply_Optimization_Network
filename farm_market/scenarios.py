@@ -27,9 +27,10 @@ def compare_scenarios(payload: dict[str, Any], penalties: Any) -> dict[str, Any]
         number = float(value)
         if not math.isfinite(number) or not 0 <= number <= 100:
             raise ValueError("Each freshness penalty must be finite and between 0 and 100.")
+        number = round(number, 4)
         if number in normalized:
-            raise ValueError("Freshness penalty values must be unique.")
-        normalized.append(round(number, 4))
+            raise ValueError("Freshness penalty values must be unique at four-decimal precision.")
+        normalized.append(number)
 
     baseline = optimize_network(payload, normalized[0])
     baseline_routes = {
