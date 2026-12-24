@@ -180,5 +180,70 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("numeric", json.loads(body)["error"])
 
+
+    def test_forecast_endpoint_returns_planning_baseline(self):
+        status, _, body = self.request(
+            "/api/forecast",
+            {"observations": [
+                {"period": "W1", "demand_kg": 100},
+                {"period": "W2", "demand_kg": 110},
+                {"period": "W3", "demand_kg": 120},
+                {"period": "W4", "demand_kg": 130},
+            ], "horizon_periods": 2, "window": 4},
+            {"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, 200)
+        result = json.loads(body)
+        self.assertEqual(len(result["forecasts"]), 2)
+        self.assertEqual(result["method"], "weighted moving average with damped linear trend")
+
+    def test_perishability_optimizer_reports_lots_and_vehicle_assignments(self):
+        status, _, body = self.request(
+            "/api/perishability/optimize",
+            {"planning_at": "2026-12-24T06:00:00Z", "freshness_penalty_inr_per_kg_hour": 0.02},
+            {"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, 200)
+        result = json.loads(body)
+        self.assertGreater(result["allocated_kg"], 0)
+        self.assertGreater(len(result["vehicle_assignments"]), 0)
+        self.assertEqual(result["vehicle_unassigned_kg"], 0)
+        self.assertIn("fleet_operating_cost_inr", result)
+
+    def test_planning_summary_exposes_expiry_and_fleet_capacity(self):
+        status, _, body = self.request("/api/planning/summary")
+        self.assertEqual(status, 200)
+        result = json.loads(body)
+        self.assertEqual(result["inventory_lot_count"], 5)
+        self.assertEqual(result["vehicle_count"], 4)
+        self.assertGreater(result["available_trip_capacity_kg"], 0)
+
+    def test_lot_and_vehicle_api_lifecycle(self):
+        lot = {
+            "id": "lot-api-extra", "farm_id": "farm-agra-wheat", "commodity": "wheat",
+            "quantity_kg": 50, "harvested_at": "2026-12-24T00:00:00Z",
+            "shelf_life_hours": 720, "quality_score": 90,
+            "quality_decay_points_per_day": 0.1, "required_storage": "ambient",
+            "procurement_cost_inr_per_kg": 19,
+        }
+        status, _, body = self.request("/api/lots", lot, {"Content-Type": "application/json"})
+        self.assertEqual(status, 201)
+        self.assertTrue(json.loads(body)["audit_recorded"])
+        status, _, body = self.request("/api/lots/lot-api-extra", {"quantity_kg": 40}, {"Content-Type": "application/json"}, method="PATCH")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["record"]["quantity_kg"], 40)
+        status, _, _ = self.request("/api/lots/lot-api-extra", method="DELETE")
+        self.assertEqual(status, 200)
+        vehicle = {
+            "id": "vehicle-api-extra", "name": "API Carrier", "capacity_kg": 1000,
+            "cost_per_km_inr": 12, "fixed_cost_per_trip_inr": 100,
+            "available_trips": 3, "max_distance_km": 300,
+            "max_transit_hours": 24, "refrigerated": False, "enabled": True,
+        }
+        status, _, body = self.request("/api/vehicles", vehicle, {"Content-Type": "application/json"})
+        self.assertEqual(status, 201)
+        status, _, body = self.request("/api/vehicles/vehicle-api-extra", method="DELETE")
+        self.assertEqual(status, 200)
+
 if __name__ == "__main__":
     unittest.main()
