@@ -72,7 +72,7 @@
 
 ## Advanced release verification notes
 
-- FARM 1.1.0 contained 51 tests. FARM 2.0.0 expands the suite to 80 test methods; this is a source count, not a pass claim until hosted Actions finishes.
+- FARM 1.1.0 contained 51 tests. FARM 2.0.0 expands the suite to 82 test methods; this is a source count, not a pass claim until hosted Actions finishes.
 - Scenario comparisons report transport cost, flow, fulfilment and transit separately. They explicitly warn that modeled totals across different freshness-penalty assumptions are not like-for-like carrier prices.
 - Audit entries intentionally omit complete record payloads and are operational metadata, not a tamper-evident compliance ledger.
 
@@ -87,8 +87,9 @@
 - [x] Added indicative procurement, line-haul, fleet cost, expected revenue and margin when prices are configured and fleet assignments are complete.
 - [x] Added market-level fleet shortfall reporting and suppressed margin when any recommended kilograms lack a vehicle trip.
 - [x] Added planning summary API and Advanced Planning UI for forecasts, lots and vehicles.
+- [x] Added CLI perishable-optimize command and v2 readiness details in check.
 - [x] Added v2 CRUD endpoints for lots and vehicles.
-- [x] Added tests for schema migration, forecast validation, lot constraints, expiry, market transit windows, ambient/chilled/frozen capability, fleet assignments, fleet shortfalls, financial-projection safeguards and UI controls.
+- [x] Added tests for schema migration, forecast validation, lot constraints, expiry, market transit windows, ambient/chilled/frozen capability, fleet assignments, fleet shortfalls, financial-projection safeguards, v2 CLI commands and UI controls.
 - [ ] Verify the latest FARM 2.0 GitHub Actions run and resolve any failures without weakening tests.
 
 ## FARM 2.0 model limitations
