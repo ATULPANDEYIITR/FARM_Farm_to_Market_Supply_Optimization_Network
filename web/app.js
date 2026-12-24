@@ -149,6 +149,7 @@ function openRecordEditor(collection, record) {
       ["max_transit_hours", "Maximum transit (hours)", "number", 0, 720, 1]
     ],
     lanes: [
+      ["farm_id", "Farm origin", "select-farm"], ["market_id", "Market destination", "select-market"],
       ["cost_inr_per_kg", "Cost (INR / kg)", "number", 0, 1000000, 0.01],
       ["capacity_kg", "Capacity (kg)", "number", 0, 1000000000, 1],
       ["transit_hours", "Transit hours", "number", 0, 720, 1],
@@ -164,18 +165,26 @@ function openRecordEditor(collection, record) {
   definitions[collection].forEach(([key, title, type, minimum, maximum, step]) => {
     const label = element("label", "edit-field");
     label.append(element("span", "", title));
-    const input = document.createElement("input");
+    const input = (type === "select-farm" || type === "select-market")
+      ? document.createElement("select") : document.createElement("input");
     input.className = "edit-field-control";
     input.name = key;
-    input.type = type;
-    if (type === "checkbox") input.checked = Boolean(record[key]);
-    else {
-      input.value = String(record[key] ?? "");
+    if (type === "select-farm" || type === "select-market") {
+      const records = type === "select-farm" ? state.network.farms : state.network.markets;
+      records.forEach(item => input.add(new Option(item.name + " · " + item.commodity, item.id)));
+      input.value = record[key];
       input.required = true;
-      if (minimum !== undefined) input.min = String(minimum);
-      if (maximum !== undefined) input.max = String(maximum);
-      if (step !== undefined) input.step = String(step);
-      if (type === "text") input.maxLength = key === "commodity" ? 40 : 80;
+    } else {
+      input.type = type;
+      if (type === "checkbox") input.checked = Boolean(record[key]);
+      else {
+        input.value = String(record[key] ?? "");
+        input.required = true;
+        if (minimum !== undefined) input.min = String(minimum);
+        if (maximum !== undefined) input.max = String(maximum);
+        if (step !== undefined) input.step = String(step);
+        if (type === "text") input.maxLength = key === "commodity" ? 40 : 80;
+      }
     }
     label.append(input); fields.append(label);
   });
