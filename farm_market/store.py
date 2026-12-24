@@ -41,8 +41,7 @@ class NetworkStore:
         self.data_file.parent.mkdir(parents=True, exist_ok=True)
         if self.data_file.exists():
             self._network = self._read(self.data_file)
-            if self._network.get("schema_version") != 2:
-                self._write(self._network)
+            self._write(self._network)  # Persist any schema migration and canonical defaults.
         else:
             self._network = self._read(self.seed_file)
             self._write(self._network)
