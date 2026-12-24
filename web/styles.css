@@ -42,3 +42,28 @@
 @media(max-width:620px){.edit-fields{grid-template-columns:1fr}.entity-card{flex-wrap:wrap}.record-actions{width:100%;justify-content:flex-end}.activity-time{font-size:8px}.edit-dialog-card{padding:16px}.lane-grid{grid-template-columns:1fr}}
 
 .edit-field select{width:100%;min-height:38px;padding:0 10px;border:1px solid #e1e9e2;border-radius:7px;background:#fcfdfb;color:#273b2f;font:inherit;font-weight:500}
+
+
+/* FARM 2.0: demand intelligence, traceable lots, perishability and fleet operations. */
+.advanced-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;align-items:start}
+.forecast-panel,.lot-panel,.fleet-panel,.lots-panel{min-width:0}
+.advanced-results{margin-top:17px;padding-top:14px;border-top:1px solid #edf1ed}
+.forecast-summary{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.forecast-summary span{padding:6px 8px;border-radius:6px;background:#edf5ed;color:#4a7054;font-size:9px;font-weight:750}
+.compact-form{display:grid;gap:10px;margin-top:16px;padding-top:15px;border-top:1px solid #edf1ed}
+.compact-form .panel-kicker{margin-bottom:2px}
+.inline-check{display:flex!important;align-items:center;gap:9px!important}
+.inline-check input{width:16px!important;min-height:16px!important;accent-color:#347654}
+.perishable-results{display:grid;gap:14px;margin-top:16px}
+.perishable-results .panel{min-width:0}
+.perishable-results .result-kpis{margin:0}
+.perishable-results .result-kpi strong{font-size:18px}
+.perishable-results .readiness-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.perishable-results .allocation-table{min-width:720px}
+.perishable-results .shortfall-row{grid-template-columns:minmax(0,1fr) 90px auto}
+.advanced-grid .entity-card{align-items:flex-start}
+#view-advanced .page-heading .heading-actions{flex-wrap:wrap}
+#forecast-observations{min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;line-height:1.5}
+#lot-farm-select{width:100%}
+@media(max-width:1100px){.advanced-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.advanced-grid{gap:10px}.advanced-results{overflow-x:auto}.perishable-results .result-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.perishable-results .readiness-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.compact-form .form-row{grid-template-columns:1fr 1fr}}
