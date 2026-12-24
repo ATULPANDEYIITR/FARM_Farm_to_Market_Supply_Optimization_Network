@@ -12,6 +12,7 @@ All notable project changes are recorded here.
 - Full update/delete lifecycle for farms, markets, and transport lanes with referential-integrity protection.
 - Responsive record editor, delete confirmations, scenario comparison table, and recent activity timeline.
 - Append-only local JSONL audit history for successful create, update, delete, and reset operations.
+- Spreadsheet-safe shipment-plan CSV export, including lane, farm, market, quantity, transit, and cost fields.
 - Automated tests for scenarios, route explanations, record lifecycle, and audit history.
 
 ### Changed
