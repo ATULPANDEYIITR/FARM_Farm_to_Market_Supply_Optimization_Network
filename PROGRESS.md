@@ -29,7 +29,7 @@
 
 ## Demonstration network
 
-- 5 farms, 10 market demand nodes, 10 enabled transport lanes.
+- 5 farms, 10 market demand nodes, 11 enabled transport lanes.
 - Available supply: 36,200 kg.
 - Registered demand: 34,300 kg.
 - Allocated shipment volume: 32,600 kg (95.0% fulfilment).
@@ -54,7 +54,7 @@
 
 ## Advanced development release 1.1.0
 
-- [x] Added scenario sensitivity comparison for 2–8 unique freshness penalty assumptions.
+- [x] Added scenario sensitivity comparison for 2–8 unique freshness penalty assumptions, with a demonstration route trade-off.
 - [x] Added route-level eligibility diagnostics and market feasibility explanations.
 - [x] Added commodity-level shipment and cost summaries to optimizer output.
 - [x] Added validated PATCH and DELETE APIs for farms, markets, and transport lanes.
