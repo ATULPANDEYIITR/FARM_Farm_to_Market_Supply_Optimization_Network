@@ -8,9 +8,9 @@ All notable project changes are recorded here.
 
 - Version-2 network schema with backwards-compatible version-1 workspace normalization and persisted migration.
 - Traceable inventory lots with harvest timestamps, shelf life, quality decay, storage requirements and procurement-cost assumptions.
-- Vehicle fleet records with payload, distance, transit, refrigeration, trip availability and operating-cost constraints.
+- Vehicle fleet records with payload, distance, transit, explicit ambient/chilled/frozen storage capability, trip availability and operating-cost constraints.
 - Demand forecasting baseline using a weighted recent level and damped linear trend, with residual-based planning ranges and explicit limitations.
-- Perishability-aware min-cost flow from inventory lots to markets, enforcing lot quantity, lane capacity, buyer demand, commodity, quality-at-arrival and remaining shelf-life constraints.
+- Perishability-aware min-cost flow from inventory lots to markets, enforcing lot quantity, lane capacity, buyer demand, commodity, quality-at-arrival, market maximum transit and remaining shelf-life constraints.
 - Earliest-expiry-first fleet trip assignment with eligible-vehicle selection, market-level fleet shortfalls and explicit unassigned-volume reporting.
 - Financial projections are withheld when a fleet shortfall makes the shipment plan non-executable.
 - Indicative financial projection for procurement, line-haul, fleet operating cost, sale revenue and margin when market price assumptions are complete.
