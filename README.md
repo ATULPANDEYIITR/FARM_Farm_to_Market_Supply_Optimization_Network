@@ -7,8 +7,14 @@ FARM is a local-first operations workspace for coordinating farm supply, market 
 ## Capabilities
 
 - **Network intelligence:** Available inventory, demand, aggregate supply coverage, commodity mix, and enabled transport links.
-- **Farm and market registry:** Create farm supply and market demand records with quality and transit constraints.
-- **Transport corridors:** Connect origins to destinations with capacity, estimated cost per kilogram, transit time, and enabled/paused state.
+- **Time-phased demand baseline:** Damped-trend forecasts from ordered demand observations, with residual-based planning ranges and explicit model caveats.
+- **Harvest traceability:** Inventory lots with harvest timestamp, quantity, shelf life, quality decay, storage requirement and procurement cost.
+- **Perishability-aware allocation:** Lot-to-market allocation rejects expired lots, routes that exceed remaining shelf life, and routes whose estimated arrival quality falls below buyer requirements.
+- **Fleet feasibility:** Assigns eligible vehicle trips by earliest expiry and estimated trip cost, reporting any unassigned volume. This is a transparent heuristic, not a globally optimal vehicle-routing solver.
+- **Financial planning:** Indicative procurement, line-haul, fleet operating cost, expected revenue and margin when market sale-price assumptions are supplied.
+- **Farm and market registry:** Create farm supply and market demand records with quality, transit constraints and expected sale-price assumptions.
+- **Transport corridors:** Connect origins to destinations with capacity, distance, estimated cost per kilogram, transit time, and enabled/paused state.
+- **Fleet registry:** Maintain vehicle payload capacity, trip availability, distance limits, transit limits, refrigerated capability and operating-cost assumptions.
 - **Shipment optimization:** Allocate integer kilograms to minimize transport cost plus a configurable freshness penalty while respecting supply, demand, lane capacity, commodity match, farm quality, and market transit limits.
 - **Shortfall and feasibility reporting:** Inspect unfilled demand, unused farm supply, market-level bottlenecks, and route eligibility explanations.
 - **Scenario sensitivity:** Compare up to eight freshness-penalty scenarios against one fixed network snapshot, including shipped volume, transport cost, fulfilment, transit time, and route changes. The synthetic tomato network includes a parallel priority corridor so the demonstration visibly responds to a faster-delivery preference.
@@ -97,7 +103,9 @@ transport cost + (transit hours × freshness penalty)
 
 A lane is eligible only when it is enabled, has positive capacity, connects the same commodity, meets the market minimum quality score, and stays within the market's maximum transit time. Farm supply, lane capacity, and market demand are hard upper bounds. The default freshness penalty is INR 0.02 per kg-hour and can be changed in the Optimizer view or API.
 
-The engine maximizes feasible demand fulfilment, then minimizes the objective cost for that flow. Partial results are valid outcomes and include market shortfalls. Each result also includes lane eligibility reasons, market-level feasibility explanations, commodity cost summaries, and a machine-readable description of the optimization objective. Costs are estimates based on local assumptions, not carrier quotations. Vehicle routing, multi-stop loading, fleet assignment, perishability decay curves, price discovery, and dispatch execution are outside the current model.
+The engine maximizes feasible demand fulfilment, then minimizes the objective cost for that flow. Partial results are valid outcomes and include market shortfalls. Each result also includes lane eligibility reasons, market-level feasibility explanations, commodity cost summaries, and a machine-readable description of the optimization objective. Costs are estimates based on local assumptions, not carrier quotations.
+
+The separate perishable planner allocates traceable lots rather than aggregate farm stock. It accounts for harvest age, remaining shelf life, estimated quality decay and storage compatibility. Its fleet stage assigns vehicle trips using an earliest-expiry-first heuristic and reports fleet shortfalls; it is not a globally optimal multi-vehicle routing or scheduling solver. The demand forecast is a transparent damped-trend baseline, not a seasonality-aware ML forecast. Margin is calculated only when all markets with allocated volume have expected sale prices configured. These planning features do not create dispatch orders.
 
 ## API reference
 
@@ -107,21 +115,30 @@ All API endpoints are same-origin JSON endpoints. Record mutations generate loca
 |---|---|---|
 | GET | /api/health | Service health and application version. |
 | GET | /api/dashboard | Aggregate KPIs and commodity summaries. |
+| GET | /api/planning/summary | Lot ageing, expired/near-expiry volume and fleet trip capacity. |
 | GET | /api/network | Current farms, markets, and lanes. |
 | GET | /api/audit?limit=50 | Most recent local create, update, delete, and reset events (limit 1–200). |
 | GET | /api/exports/plan.csv | Download the current optimized allocation as CSV. Optional freshness-penalty query parameter uses the current optimizer model. |
 | POST | /api/optimize | Generate a shipment plan. Optional JSON contains freshness_penalty_inr_per_kg_hour. |
 | POST | /api/scenarios | Compare 2–8 unique freshness_penalties against one network snapshot. |
+| POST | /api/forecast | Forecast sequential demand observations; accepts observations, horizon_periods and window. |
+| POST | /api/perishability/optimize | Allocate lots with shelf-life and arrival-quality constraints, then produce a heuristic fleet manifest. |
 | POST | /api/farms | Add a farm record. |
 | POST | /api/markets | Add a market record. |
 | POST | /api/lanes | Add a transport lane. |
+| POST | /api/lots | Add a traceable inventory lot. |
+| POST | /api/vehicles | Add a fleet vehicle. |
 | POST | /api/reset | Restore demo records; request body must be an empty object. |
 | PATCH | /api/farms/{id} | Update editable farm fields; IDs cannot be changed. |
 | PATCH | /api/markets/{id} | Update editable market fields; IDs cannot be changed. |
 | PATCH | /api/lanes/{id} | Update editable transport lane fields. |
+| PATCH | /api/lots/{id} | Update an inventory lot. Lot totals cannot exceed farm stock. |
+| PATCH | /api/vehicles/{id} | Update vehicle capability and availability. |
 | DELETE | /api/farms/{id} | Delete an unreferenced farm. Referenced farms return HTTP 409. |
 | DELETE | /api/markets/{id} | Delete an unreferenced market. Referenced markets return HTTP 409. |
-| DELETE | /api/lanes/{id} | Delete a transport lane.
+| DELETE | /api/lanes/{id} | Delete a transport lane. |
+| DELETE | /api/lots/{id} | Delete an inventory lot. |
+| DELETE | /api/vehicles/{id} | Delete a vehicle.
 
 Mutation requests require Content-Type: application/json. Bodies are limited to 256 KB. Validation failures return HTTP 400 with a JSON error. Unsupported routes return 404, and unsupported methods return 405. The server does not enable cross-origin access.
 
@@ -133,6 +150,8 @@ farm_market/
   domain.py                     canonical validation and normalization
   optimizer.py                  min-cost-flow allocator and constraint diagnostics
   scenarios.py                  freshness sensitivity comparison
+  forecast.py                   damped-trend demand baseline
+  perishability.py              lot allocation and fleet feasibility
   audit.py                      append-only local JSONL event history
   store.py                      thread-safe atomic JSON persistence
   server.py                     HTTP API, safe static serving, response headers
@@ -148,6 +167,16 @@ tests/                           validation, optimizer, store, API, and CLI test
 Dockerfile                      non-root application image
 docker-compose.yml              loopback-only container deployment
 ~~~
+
+## FARM 2.0 planning model
+
+The network schema is version 2 and upgrades older version-1 files when they are loaded. Version 2 adds `lots`, `vehicles`, lane distance and expected market sale price. Older version-1 files remain readable; missing advanced collections default to empty arrays. A perishable plan requires inventory lots and eligible fleet vehicles to be registered.
+
+The perishable planner uses the supplied planning timestamp (UTC ISO-8601; current UTC time by default) to calculate lot age and remaining shelf life. Quality at arrival is estimated using each lot's quality-decay points per day. The flow stage respects lot quantity, lane capacity, market demand, commodity, minimum quality and shelf-life constraints. The later fleet stage chooses eligible vehicles by earliest expiry and estimated trip cost, consuming the configured available-trip count. If the fleet cannot cover an allocation, unassigned kilograms are reported explicitly.
+
+Expected sale price, procurement cost, line-haul rate and vehicle operating costs are operator inputs. Projected margin is an indicative calculation, not an accounting ledger or guaranteed realization. Freshness penalty and expiry-pressure indicators are optimization scores, not cash charges.
+
+The forecast endpoint expects observations in chronological order with consistent period spacing. It applies a weighted recent level plus a damped linear trend. Planning ranges use historical residual variation and are not calibrated statistical confidence intervals. Annual seasonality, festivals, weather, price elasticity and market shocks are not modeled.
 
 ## Tests and native build
 
