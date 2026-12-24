@@ -7,6 +7,7 @@ import io
 import json
 import mimetypes
 import re
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -17,11 +18,13 @@ from .audit import AuditLog
 from .domain import ValidationError
 from .optimizer import optimize_network
 from .scenarios import compare_scenarios
+from .forecast import forecast_demand
+from .perishability import optimize_perishable_network
 from .store import NetworkStore, RecordConflict, RecordNotFound
 
 _MAX_BODY_BYTES = 256 * 1024
 _STATIC_FILES = {"/": "index.html", "/index.html": "index.html", "/styles.css": "styles.css", "/app.js": "app.js"}
-_RESOURCE_PATH = re.compile(r"^/api/(farms|markets|lanes)/([a-z0-9_-]{2,40})$")
+_RESOURCE_PATH = re.compile(r"^/api/(farms|markets|lanes|lots|vehicles)/([a-z0-9_-]{2,40})$")
 
 
 def dashboard_summary(network: dict[str, Any]) -> dict[str, Any]:
@@ -42,6 +45,44 @@ def dashboard_summary(network: dict[str, Any]) -> dict[str, Any]:
         "supply_by_commodity": _aggregate(network["farms"], "available_kg"),
         "demand_by_commodity": _aggregate(network["markets"], "demand_kg"),
         "demo_data": True,
+    }
+
+
+def planning_summary(network: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
+    moment = now or datetime.now(timezone.utc)
+    lots = network.get("lots", [])
+    vehicles = network.get("vehicles", [])
+    lot_rows = []
+    expired_kg = 0
+    expiring_24h_kg = 0
+    for lot in lots:
+        harvested = datetime.fromisoformat(lot["harvested_at"]).astimezone(timezone.utc)
+        age_hours = max(0.0, (moment - harvested).total_seconds() / 3600)
+        remaining = lot["shelf_life_hours"] - age_hours
+        if remaining <= 0:
+            expired_kg += lot["quantity_kg"]
+        elif remaining <= 24:
+            expiring_24h_kg += lot["quantity_kg"]
+        lot_rows.append({
+            "lot_id": lot["id"], "farm_id": lot["farm_id"], "commodity": lot["commodity"],
+            "quantity_kg": lot["quantity_kg"], "age_hours": round(age_hours, 1),
+            "remaining_shelf_life_hours": round(remaining, 1),
+            "expired": remaining <= 0,
+            "required_storage": lot["required_storage"],
+        })
+    enabled_vehicles = [vehicle for vehicle in vehicles if vehicle["enabled"]]
+    total_trip_capacity = sum(vehicle["capacity_kg"] * vehicle["available_trips"] for vehicle in enabled_vehicles)
+    return {
+        "schema_version": network.get("schema_version", 2),
+        "inventory_lot_count": len(lots),
+        "inventory_lot_quantity_kg": sum(lot["quantity_kg"] for lot in lots),
+        "expired_inventory_kg": expired_kg,
+        "expiring_within_24h_kg": expiring_24h_kg,
+        "vehicle_count": len(vehicles),
+        "enabled_vehicle_count": len(enabled_vehicles),
+        "refrigerated_vehicle_count": sum(1 for vehicle in enabled_vehicles if vehicle["refrigerated"]),
+        "available_trip_capacity_kg": total_trip_capacity,
+        "lots": lot_rows,
     }
 
 
@@ -151,6 +192,9 @@ def create_handler(store: NetworkStore, web_directory: Path) -> type[BaseHTTPReq
             if path == "/api/dashboard":
                 self._json(200, dashboard_summary(store.get()))
                 return
+            if path == "/api/planning/summary":
+                self._json(200, planning_summary(store.get()))
+                return
             if path == "/api/exports/plan.csv":
                 try:
                     query = parse_qs(parsed.query)
@@ -224,7 +268,27 @@ def create_handler(store: NetworkStore, web_directory: Path) -> type[BaseHTTPReq
                     result = compare_scenarios(store.get(), payload.get("freshness_penalties"))
                     self._json(200, result)
                     return
-                if path in {"/api/farms", "/api/markets", "/api/lanes"}:
+                if path == "/api/forecast":
+                    if not isinstance(payload, dict):
+                        raise ValidationError("Forecast request must be a JSON object.")
+                    result = forecast_demand(
+                        payload.get("observations"),
+                        payload.get("horizon_periods", 3),
+                        payload.get("window", 6),
+                    )
+                    self._json(200, result)
+                    return
+                if path == "/api/perishability/optimize":
+                    if not isinstance(payload, dict):
+                        raise ValidationError("Perishability request must be a JSON object.")
+                    result = optimize_perishable_network(
+                        store.get(),
+                        planning_at=payload.get("planning_at"),
+                        freshness_penalty_inr_per_kg_hour=payload.get("freshness_penalty_inr_per_kg_hour", 0.02),
+                    )
+                    self._json(200, result)
+                    return
+                if path in {"/api/farms", "/api/markets", "/api/lanes", "/api/lots", "/api/vehicles"}:
                     collection = path.rsplit("/", 1)[1]
                     network = store.add(collection, payload)
                     record_id = payload.get("id") if isinstance(payload, dict) else None
