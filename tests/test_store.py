@@ -67,6 +67,7 @@ class StoreTests(unittest.TestCase):
                 store.remove("farms", "farm-agra-wheat")
             store.remove("lanes", "lane-agra-delhi-wheat")
             store.remove("lanes", "lane-agra-lucknow-wheat")
+            store.remove("lots", "lot-agra-wheat-001")
             removed = store.remove("farms", "farm-agra-wheat")
             self.assertEqual(removed["id"], "farm-agra-wheat")
             self.assertFalse(any(item["id"] == "farm-agra-wheat" for item in store.get()["farms"]))
@@ -87,6 +88,42 @@ class StoreTests(unittest.TestCase):
             with self.assertRaises(ValidationError):
                 store.update("lanes", "lane-kanpur-kanpur-tomato", {"farm_id": "missing-farm"})
             self.assertEqual(store.get(), before)
+
+
+    def test_lots_and_vehicles_can_be_created_updated_and_removed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = NetworkStore(Path(directory) / "network.json", SEED)
+            lot = {
+                "id": "lot-extra", "farm_id": "farm-agra-wheat", "commodity": "wheat",
+                "quantity_kg": 100, "harvested_at": "2026-12-24T00:00:00Z",
+                "shelf_life_hours": 720, "quality_score": 94,
+                "quality_decay_points_per_day": 0.1, "required_storage": "ambient",
+                "procurement_cost_inr_per_kg": 20,
+            }
+            store.add("lots", lot)
+            updated_lot = store.update("lots", "lot-extra", {"quantity_kg": 90})
+            self.assertEqual(updated_lot["quantity_kg"], 90)
+            vehicle = {
+                "id": "vehicle-extra", "name": "Test Carrier", "capacity_kg": 1000,
+                "cost_per_km_inr": 15, "fixed_cost_per_trip_inr": 100,
+                "available_trips": 5, "max_distance_km": 300,
+                "max_transit_hours": 24, "refrigerated": False, "enabled": True,
+            }
+            store.add("vehicles", vehicle)
+            updated_vehicle = store.update("vehicles", "vehicle-extra", {"available_trips": 4})
+            self.assertEqual(updated_vehicle["available_trips"], 4)
+            store.remove("vehicles", "vehicle-extra")
+            store.remove("lots", "lot-extra")
+            self.assertFalse(any(item["id"] == "vehicle-extra" for item in store.get()["vehicles"]))
+            self.assertFalse(any(item["id"] == "lot-extra" for item in store.get()["lots"]))
+
+    def test_farm_cannot_be_deleted_while_inventory_lot_exists(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = NetworkStore(Path(directory) / "network.json", SEED)
+            store.remove("lanes", "lane-agra-delhi-wheat")
+            store.remove("lanes", "lane-agra-lucknow-wheat")
+            with self.assertRaises(RecordConflict):
+                store.remove("farms", "farm-agra-wheat")
 
 if __name__ == "__main__":
     unittest.main()
