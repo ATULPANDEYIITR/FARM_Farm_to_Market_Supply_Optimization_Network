@@ -2,7 +2,7 @@
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-const state = { network: null, summary: null, result: null, busy: false };
+const state = { network: null, summary: null, result: null, advancedSummary: null, perishableResult: null, forecastResult: null, busy: false };
 const numberFormat = new Intl.NumberFormat("en-IN");
 const moneyFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
 
@@ -46,7 +46,7 @@ function setBusy(value) {
   });
 }
 function setView(name) {
-  const valid = ["overview", "network", "optimizer", "data"].includes(name) ? name : "overview";
+  const valid = ["overview", "network", "optimizer", "data", "advanced"].includes(name) ? name : "overview";
   $$(".view").forEach(view => view.classList.toggle("is-visible", view.id === "view-" + valid));
   $$(".nav-item").forEach(button => {
     const active = button.dataset.view === valid;
@@ -54,10 +54,11 @@ function setView(name) {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-  const labels = { overview: "Overview", network: "Network", optimizer: "Optimizer", data: "Data workspace" };
+  const labels = { overview: "Overview", network: "Network", optimizer: "Optimizer", data: "Data workspace", advanced: "Advanced planning" };
   $("#current-section").textContent = labels[valid];
   $("#sidebar").classList.remove("is-open");
   if (valid === "optimizer") renderOptimizer();
+  if (valid === "advanced") renderAdvanced();
 }
 function sumByCommodity(records, key) {
   const totals = Object.create(null);
@@ -135,6 +136,11 @@ function actionButton(action, collection, record, label) {
   button.dataset.recordId = record.id;
   return button;
 }
+function localDateTimeValue(isoValue) {
+  const date = isoValue ? new Date(isoValue) : new Date();
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
+}
 function openRecordEditor(collection, record) {
   const definitions = {
     farms: [
@@ -146,27 +152,48 @@ function openRecordEditor(collection, record) {
       ["name", "Market name", "text"], ["region", "Region", "text"], ["commodity", "Commodity", "text"],
       ["demand_kg", "Demand (kg)", "number", 0, 1000000000, 1],
       ["min_quality_score", "Minimum quality", "number", 0, 100, 1],
-      ["max_transit_hours", "Maximum transit (hours)", "number", 0, 720, 1]
+      ["max_transit_hours", "Maximum transit (hours)", "number", 0, 720, 1],
+      ["expected_sale_price_inr_per_kg", "Expected sale price (INR / kg)", "number", 0, 1000000, 0.01]
     ],
     lanes: [
       ["farm_id", "Farm origin", "select-farm"], ["market_id", "Market destination", "select-market"],
       ["cost_inr_per_kg", "Cost (INR / kg)", "number", 0, 1000000, 0.01],
       ["capacity_kg", "Capacity (kg)", "number", 0, 1000000000, 1],
       ["transit_hours", "Transit hours", "number", 0, 720, 1],
+      ["distance_km", "Distance (km)", "number", 0, 10000, 0.1],
       ["enabled", "Lane enabled", "checkbox"]
+    ],
+    lots: [
+      ["farm_id", "Farm origin", "select-farm"], ["quantity_kg", "Quantity (kg)", "number", 0, 1000000000, 1],
+      ["harvested_at", "Harvested at", "datetime-local"], ["shelf_life_hours", "Shelf life (hours)", "number", 1, 8760, 1],
+      ["quality_score", "Initial quality", "number", 0, 100, 1],
+      ["quality_decay_points_per_day", "Quality decay points/day", "number", 0, 100, 0.1],
+      ["required_storage", "Storage requirement", "select-storage"],
+      ["procurement_cost_inr_per_kg", "Procurement cost (INR / kg)", "number", 0, 1000000, 0.01]
+    ],
+    vehicles: [
+      ["name", "Vehicle name", "text"], ["capacity_kg", "Capacity (kg)", "number", 1, 1000000000, 1],
+      ["cost_per_km_inr", "Operating cost (INR / km)", "number", 0, 1000000, 0.01],
+      ["fixed_cost_per_trip_inr", "Fixed trip cost (INR)", "number", 0, 1000000, 0.01],
+      ["available_trips", "Available trips", "number", 0, 100000, 1],
+      ["max_distance_km", "Maximum distance (km)", "number", 0, 10000, 0.1],
+      ["max_transit_hours", "Maximum transit (hours)", "number", 0, 720, 1],
+      ["refrigerated", "Refrigerated vehicle", "checkbox"], ["enabled", "Vehicle enabled", "checkbox"]
     ]
   };
   const dialog = $("#edit-dialog");
   const form = $("#edit-form");
   form.dataset.collection = collection;
   form.dataset.recordId = record.id;
-  $("#edit-dialog-title").textContent = "Edit " + (collection === "farms" ? "farm" : collection === "markets" ? "market" : "transport lane");
+  const titles = { farms: "farm", markets: "market", lanes: "transport lane", lots: "inventory lot", vehicles: "fleet vehicle" };
+  $("#edit-dialog-title").textContent = "Edit " + (titles[collection] || "record");
   const fields = $("#edit-fields"); fields.replaceChildren();
   definitions[collection].forEach(([key, title, type, minimum, maximum, step]) => {
     const label = element("label", "edit-field");
     label.append(element("span", "", title));
-    const input = (type === "select-farm" || type === "select-market")
-      ? document.createElement("select") : document.createElement("input");
+    let input;
+    if (type === "select-farm" || type === "select-market" || type === "select-storage") input = document.createElement("select");
+    else input = document.createElement("input");
     input.className = "edit-field-control";
     input.name = key;
     if (type === "select-farm" || type === "select-market") {
@@ -174,17 +201,21 @@ function openRecordEditor(collection, record) {
       records.forEach(item => input.add(new Option(item.name + " · " + item.commodity, item.id)));
       input.value = record[key];
       input.required = true;
+    } else if (type === "select-storage") {
+      [["ambient", "Ambient"], ["chilled", "Chilled"], ["frozen", "Frozen"]].forEach(item => input.add(new Option(item[1], item[0])));
+      input.value = record[key];
+      input.required = true;
+    } else if (type === "checkbox") {
+      input.type = "checkbox";
+      input.checked = Boolean(record[key]);
     } else {
       input.type = type;
-      if (type === "checkbox") input.checked = Boolean(record[key]);
-      else {
-        input.value = String(record[key] ?? "");
-        input.required = true;
-        if (minimum !== undefined) input.min = String(minimum);
-        if (maximum !== undefined) input.max = String(maximum);
-        if (step !== undefined) input.step = String(step);
-        if (type === "text") input.maxLength = key === "commodity" ? 40 : 80;
-      }
+      input.value = type === "datetime-local" ? localDateTimeValue(record[key]) : String(record[key] ?? "");
+      input.required = true;
+      if (minimum !== undefined) input.min = String(minimum);
+      if (maximum !== undefined) input.max = String(maximum);
+      if (step !== undefined) input.step = String(step);
+      if (type === "text") input.maxLength = key === "commodity" ? 40 : 80;
     }
     label.append(input); fields.append(label);
   });
@@ -198,7 +229,7 @@ async function saveRecordEdit(event) {
   const recordId = form.dataset.recordId;
   const patch = {};
   $(".edit-field-control", form).forEach(input => {
-    patch[input.name] = input.type === "checkbox" ? input.checked : input.type === "number" ? Number(input.value) : input.value.trim();
+    patch[input.name] = input.type === "checkbox" ? input.checked : input.type === "number" ? Number(input.value) : input.type === "datetime-local" ? new Date(input.value).toISOString() : input.value.trim();
   });
   const button = $("button[type='submit']", form); button.disabled = true;
   try {
@@ -300,6 +331,196 @@ function fillLaneSelects() {
   };
   refill($("#lane-farm-select"), state.network.farms, item => item.name + " · " + item.commodity);
   refill($("#lane-market-select"), state.network.markets, item => item.name + " · " + item.commodity);
+  const lotFarmSelect = $("#lot-farm-select");
+  if (lotFarmSelect) refill(lotFarmSelect, state.network.farms, item => item.name + " · " + item.commodity);
+}
+function renderAdvanced() {
+  if (!state.network || !$("#advanced-kpis")) return;
+  const summary = state.advancedSummary || {};
+  const kpis = [
+    ["Traceable inventory", formatKg(summary.inventory_lot_quantity_kg || 0)],
+    ["Expired stock", formatKg(summary.expired_inventory_kg || 0)],
+    ["Refrigerated vehicles", numberFormat.format(summary.refrigerated_vehicle_count || 0)],
+    ["Available trip capacity", formatKg(summary.available_trip_capacity_kg || 0)]
+  ];
+  const kpiTarget = $("#advanced-kpis"); kpiTarget.replaceChildren();
+  kpis.forEach(item => {
+    const card = element("div", "result-kpi");
+    card.append(element("span", "", item[0]), element("strong", "", item[1]));
+    kpiTarget.append(card);
+  });
+  const farmMap = new Map(state.network.farms.map(item => [item.id, item]));
+  const lotTarget = $("#lot-list"); lotTarget.replaceChildren();
+  $("#lot-total").textContent = state.network.lots.length + " lots";
+  if (!state.network.lots.length) lotTarget.append(element("div", "empty-state", "No traceable inventory lots registered."));
+  state.network.lots.forEach(lot => {
+    const row = element("div", "entity-card");
+    const main = element("div", "entity-main");
+    main.append(element("span", "entity-avatar", lot.commodity.slice(0, 2)));
+    const info = element("div");
+    info.append(element("strong", "", farmMap.get(lot.farm_id)?.name || lot.farm_id),
+      element("small", "", formatCommodity(lot.commodity) + " · " + lot.id));
+    main.append(info);
+    const value = element("div", "entity-value");
+    value.append(element("strong", "", formatKg(lot.quantity_kg)),
+      element("small", "", lot.shelf_life_hours + " h shelf life · " + lot.required_storage));
+    const actions = element("div", "record-actions");
+    actions.append(actionButton("edit", "lots", lot, "Edit"), actionButton("delete", "lots", lot, "Delete"));
+    row.append(main, value, actions); lotTarget.append(row);
+  });
+  const vehicleTarget = $("#vehicle-list"); vehicleTarget.replaceChildren();
+  $("#vehicle-total").textContent = state.network.vehicles.length + " vehicles";
+  if (!state.network.vehicles.length) vehicleTarget.append(element("div", "empty-state", "No fleet vehicles registered."));
+  state.network.vehicles.forEach(vehicle => {
+    const row = element("div", "entity-card");
+    const main = element("div", "entity-main");
+    main.append(element("span", "entity-avatar", vehicle.refrigerated ? "RF" : "VH"));
+    const info = element("div");
+    info.append(element("strong", "", vehicle.name),
+      element("small", "", vehicle.refrigerated ? "Refrigerated · " + vehicle.id : "Ambient · " + vehicle.id));
+    main.append(info);
+    const value = element("div", "entity-value");
+    value.append(element("strong", "", formatKg(vehicle.capacity_kg)),
+      element("small", "", vehicle.available_trips + " available trips"));
+    const actions = element("div", "record-actions");
+    actions.append(actionButton("edit", "vehicles", vehicle, "Edit"), actionButton("delete", "vehicles", vehicle, "Delete"));
+    row.append(main, value, actions); vehicleTarget.append(row);
+  });
+  fillLaneSelects();
+}
+function renderForecast(result) {
+  state.forecastResult = result;
+  const target = $("#forecast-results"); target.replaceChildren();
+  const header = element("div", "forecast-summary");
+  header.append(element("span", "", "Weighted level " + formatKg(result.weighted_baseline_kg)),
+    element("span", "", "Trend " + numberFormat.format(result.trend_kg_per_period) + " kg / period"));
+  target.append(header);
+  const table = element("table", "allocation-table");
+  const head = element("thead"); const row = element("tr");
+  ["Period", "Baseline", "Planning low", "Planning high"].forEach(label => row.append(element("th", "", label)));
+  head.append(row); table.append(head);
+  const body = element("tbody");
+  result.forecasts.forEach(item => {
+    const tr = element("tr");
+    tr.append(element("td", "", item.period_label), element("td", "", formatKg(item.forecast_demand_kg)),
+      element("td", "", formatKg(item.planning_low_kg)), element("td", "", formatKg(item.planning_high_kg)));
+    body.append(tr);
+  });
+  table.append(body); target.append(element("div", "table-container")).lastChild?.append(table);
+  const note = element("p", "scenario-caveat", result.caveats.slice(0, 2).join(" "));
+  target.append(note);
+}
+function renderPerishableResult(result) {
+  state.perishableResult = result;
+  const target = $("#perishable-results"); target.replaceChildren();
+  const headerPanel = element("article", "panel");
+  const heading = element("div", "panel-heading");
+  const headingCopy = element("div");
+  headingCopy.append(element("div", "panel-kicker", "PERISHABILITY-AWARE ALLOCATION"),
+    element("h2", "", "Harvest-to-market plan"),
+    element("p", "", "Planning snapshot · " + new Date(result.planning_at).toLocaleString("en-IN")));
+  heading.append(headingCopy, element("span", "result-status" + (result.status === "complete" ? "" : " partial"), result.status.replace("_", " ")));
+  headerPanel.append(heading);
+  const kpiGrid = element("div", "result-kpis");
+  [["Allocated", formatKg(result.allocated_kg)], ["Fleet assigned", formatKg(result.vehicle_assigned_kg)],
+    ["Fleet shortfall", formatKg(result.vehicle_unassigned_kg)], ["Fulfilment", result.fulfillment_pct.toFixed(1) + "%"]].forEach(item => {
+    const card = element("div", "result-kpi"); card.append(element("span", "", item[0]), element("strong", "", item[1])); kpiGrid.append(card);
+  });
+  headerPanel.append(kpiGrid); target.append(headerPanel);
+  const cost = element("article", "panel result-panel");
+  cost.append(element("div", "panel-kicker", "OPERATING ECONOMICS"), element("h2", "", "Indicative cost and margin"));
+  const costGrid = element("div", "readiness-stats");
+  [["Line-haul", formatMoney(result.transport_cost_inr)], ["Fleet operating", formatMoney(result.fleet_operating_cost_inr)],
+    ["Procurement", formatMoney(result.procurement_cost_inr)], ["Total modeled cost", formatMoney(result.modeled_operating_cost_inr)],
+    ["Projected revenue", result.projected_revenue_inr === null ? "Not configured" : formatMoney(result.projected_revenue_inr)],
+    ["Projected margin", result.projected_margin_inr === null ? "Not available" : formatMoney(result.projected_margin_inr)]].forEach(item => {
+    const cell = element("div"); cell.append(element("span", "", item[0]), element("strong", "", item[1])); costGrid.append(cell);
+  });
+  cost.append(costGrid);
+  if (!result.financial_projection_available) cost.append(element("p", "scenario-caveat", "Enter expected market sale prices for every market receiving an allocation to calculate revenue and margin."));
+  target.append(cost);
+  const allocationPanel = element("article", "panel result-panel");
+  allocationPanel.append(element("div", "panel-kicker", "LOT-LEVEL SHIPMENTS"), element("h2", "", "Perishable shipment recommendations"));
+  const tableWrap = element("div", "table-container"); const table = element("table", "allocation-table");
+  const head = element("thead"); const headerRow = element("tr");
+  ["Lot", "Market", "Quantity", "Transit", "Shelf left", "Arrival quality", "Fleet assigned"].forEach(label => headerRow.append(element("th", "", label)));
+  head.append(headerRow); table.append(head);
+  const body = element("tbody");
+  result.allocations.forEach(item => {
+    const row = element("tr");
+    row.append(element("td", "", item.lot_id), element("td", "", item.market_name), element("td", "", formatKg(item.quantity_kg)),
+      element("td", "", item.transit_hours + " h"), element("td", "", item.remaining_shelf_life_at_arrival_hours + " h"),
+      element("td", "", item.quality_at_arrival + "/100"), element("td", "", formatKg(item.vehicle_assigned_kg)));
+    body.append(row);
+  });
+  table.append(body); tableWrap.append(table); allocationPanel.append(tableWrap); target.append(allocationPanel);
+  const tripPanel = element("article", "panel result-panel");
+  tripPanel.append(element("div", "panel-kicker", "FLEET MANIFEST"), element("h2", "", "Suggested vehicle trips"));
+  if (!result.vehicle_assignments.length) tripPanel.append(element("div", "empty-state", "No vehicle trips could be assigned."));
+  else {
+    const tripTableWrap = element("div", "table-container"); const tripTable = element("table", "allocation-table");
+    const tripHead = element("thead"); const tripHeadRow = element("tr");
+    ["Vehicle", "Lot", "Market", "Load", "Trip cost", "Storage"].forEach(label => tripHeadRow.append(element("th", "", label)));
+    tripHead.append(tripHeadRow); tripTable.append(tripHead);
+    const tripBody = element("tbody");
+    result.vehicle_assignments.forEach(item => {
+      const row = element("tr");
+      row.append(element("td", "", item.vehicle_name), element("td", "", item.lot_id), element("td", "", item.market_id),
+        element("td", "", formatKg(item.quantity_kg)), element("td", "", formatMoney(item.trip_cost_inr)),
+        element("td", "", item.refrigerated ? "Refrigerated" : "Ambient"));
+      tripBody.append(row);
+    });
+    tripTable.append(tripBody); tripTableWrap.append(tripTable); tripPanel.append(tripTableWrap);
+  }
+  target.append(tripPanel);
+  const shortfalls = element("article", "panel result-panel");
+  shortfalls.append(element("div", "panel-kicker", "EXCEPTIONS"), element("h2", "", "Remaining inventory and demand"));
+  const list = element("div", "shortfall-list");
+  result.market_shortfalls.forEach(item => {
+    const row = element("div", "shortfall-row");
+    row.append(element("span", "", item.market_name), element("span", "", "Demand gap"), element("strong", "", formatKg(item.unfilled_kg)));
+    list.append(row);
+  });
+  result.lot_remaining.forEach(item => {
+    const row = element("div", "shortfall-row");
+    row.append(element("span", "", item.lot_id), element("span", "", "Lot remaining"), element("strong", "", formatKg(item.remaining_kg)));
+    list.append(row);
+  });
+  if (!list.children.length) list.append(element("div", "empty-state", "No market shortfall or remaining lot inventory."));
+  shortfalls.append(list);
+  shortfalls.append(element("p", "scenario-caveat", result.assumptions.join(" ")));
+  target.append(shortfalls);
+}
+async function runPerishablePlan() {
+  const button = $('[data-action="run-perishable"]');
+  if (button) { button.disabled = true; button.textContent = "Planning…"; }
+  try {
+    const result = await api("/api/perishability/optimize", {
+      method: "POST",
+      body: { freshness_penalty_inr_per_kg_hour: Number($("#freshness-penalty")?.value || 0.02) }
+    });
+    renderPerishableResult(result);
+    toast(result.vehicle_unassigned_kg ? "Plan created with a fleet-capacity shortfall." : "Perishable plan completed.");
+  } catch (error) { toast(error.message || "Perishable planning failed.", true); }
+  finally { if (button) { button.disabled = false; button.textContent = "Run perishable plan"; } }
+}
+async function runDemandForecast(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = $("button[type='submit']", form); button.disabled = true;
+  try {
+    const parsed = JSON.parse($("#forecast-observations").value);
+    const result = await api("/api/forecast", {
+      method: "POST",
+      body: {
+        observations: Array.isArray(parsed) ? parsed : parsed.observations,
+        horizon_periods: Number($("input[name='horizon_periods']", form).value),
+        window: Number($("input[name='window']", form).value)
+      }
+    });
+    renderForecast(result); toast("Demand planning baseline generated.");
+  } catch (error) { toast(error instanceof SyntaxError ? "Historical observations must be valid JSON." : error.message || "Forecast failed.", true); }
+  finally { button.disabled = false; }
 }
 function renderOptimizer() {
   const target = $("#optimizer-results"); target.replaceChildren();
@@ -383,7 +604,7 @@ function renderOptimizer() {
   const assumptions = element("article", "panel result-panel"); assumptions.append(element("div", "panel-kicker", "MODEL NOTES"), element("h2", "", "How to read this plan"));
   const list = element("ul", "assumption-list"); result.assumptions.forEach(item => list.append(element("li", "", item))); assumptions.append(list); target.append(assumptions);
 }
-function renderAll() { renderOverview(); renderNetwork(); renderOptimizer(); }
+function renderAll() { renderOverview(); renderNetwork(); renderOptimizer(); renderAdvanced(); }
 async function downloadPlanCsv() {
   const penalty = Number($("#freshness-penalty").value || 0);
   const query = new URLSearchParams({ freshness_penalty_inr_per_kg_hour: String(penalty) });
@@ -454,8 +675,10 @@ async function runScenarios() {
 async function refreshNetwork() {
   const scenarioTarget = $("#scenario-results");
   if (scenarioTarget) scenarioTarget.replaceChildren();
-  const responses = await Promise.all([api("/api/network"), api("/api/dashboard"), api("/api/audit?limit=20")]);
-  state.network = responses[0]; state.summary = responses[1]; renderAll(); renderActivity(responses[2].events);
+  state.perishableResult = null;
+  const responses = await Promise.all([api("/api/network"), api("/api/dashboard"), api("/api/audit?limit=20"), api("/api/planning/summary")]);
+  state.network = responses[0]; state.summary = responses[1]; state.advancedSummary = responses[3];
+  renderAll(); renderActivity(responses[2].events);
 }
 async function runOptimization(showMessage = true) {
   if (state.busy) return;
@@ -473,7 +696,7 @@ async function submitRecord(form, endpoint, prefix, build) {
   try {
     const data = new FormData(form);
     const record = build(data);
-    record.id = newId(prefix, record.name || (record.farm_id + "-" + record.market_id));
+    record.id = newId(prefix, record.name || record.commodity || (record.farm_id + "-" + record.market_id));
     const response = await api(endpoint, { method: "POST", body: record });
     state.network = response.network; state.summary = await api("/api/dashboard"); state.result = null;
     form.reset(); await refreshNetwork(); await runOptimization(false); toast("Record saved to the local network.");
@@ -482,8 +705,8 @@ async function submitRecord(form, endpoint, prefix, build) {
 }
 async function loadWorkspace() {
   try {
-    const responses = await Promise.all([api("/api/health"), api("/api/network"), api("/api/dashboard"), api("/api/audit?limit=20")]);
-    state.network = responses[1]; state.summary = responses[2]; renderActivity(responses[3].events);
+    const responses = await Promise.all([api("/api/health"), api("/api/network"), api("/api/dashboard"), api("/api/audit?limit=20"), api("/api/planning/summary")]);
+    state.network = responses[1]; state.summary = responses[2]; state.advancedSummary = responses[4]; renderActivity(responses[3].events);
     $("#sidebar-status-text").textContent = "Engine online · v" + responses[0].version;
     $("#current-date").textContent = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date());
     renderAll(); await runOptimization(false);
@@ -514,10 +737,49 @@ function wireEvents() {
     else deleteRecord(collection, recordId, record.name || record.id);
   });
   $("#edit-form").addEventListener("submit", saveRecordEdit);
+
+  $("#view-advanced").addEventListener("click", event => {
+    const action = event.target.closest("[data-action]");
+    if (action && action.dataset.action === "run-perishable") runPerishablePlan();
+    const recordButton = event.target.closest("[data-record-action]");
+    if (!recordButton) return;
+    const collection = recordButton.dataset.collection;
+    const recordId = recordButton.dataset.recordId;
+    const record = state.network[collection].find(item => item.id === recordId);
+    if (!record) { toast("The selected record is no longer available.", true); return; }
+    if (recordButton.dataset.recordAction === "edit") openRecordEditor(collection, record);
+    else deleteRecord(collection, recordId, record.name || record.id);
+  });
+  $("#forecast-form").addEventListener("submit", runDemandForecast);
+  $("#add-lot-form").addEventListener("submit", event => {
+    event.preventDefault();
+    submitRecord(event.currentTarget, "/api/lots", "lot", data => ({
+      farm_id: data.get("farm_id"), quantity_kg: Number(data.get("quantity_kg")),
+      harvested_at: new Date(data.get("harvested_at")).toISOString(),
+      shelf_life_hours: Number(data.get("shelf_life_hours")), quality_score: Number(data.get("quality_score")),
+      quality_decay_points_per_day: Number(data.get("quality_decay_points_per_day")),
+      required_storage: data.get("required_storage"),
+      procurement_cost_inr_per_kg: Number(data.get("procurement_cost_inr_per_kg"))
+    }));
+  });
+  $("#add-vehicle-form").addEventListener("submit", event => {
+    event.preventDefault();
+    submitRecord(event.currentTarget, "/api/vehicles", "vehicle", data => ({
+      name: data.get("name"), capacity_kg: Number(data.get("capacity_kg")),
+      cost_per_km_inr: Number(data.get("cost_per_km_inr")),
+      fixed_cost_per_trip_inr: Number(data.get("fixed_cost_per_trip_inr")),
+      available_trips: Number(data.get("available_trips")),
+      max_distance_km: Number(data.get("max_distance_km")),
+      max_transit_hours: Number(data.get("max_transit_hours")),
+      refrigerated: data.get("refrigerated") === "on", enabled: true
+    }));
+  });
+
   $("#edit-close").addEventListener("click", closeEditor);
   $("#edit-cancel").addEventListener("click", closeEditor);
   $("#edit-dialog").addEventListener("click", event => { if (event.target === $("#edit-dialog")) closeEditor(); });
   $("#mobile-menu").addEventListener("click", () => $("#sidebar").classList.toggle("is-open"));
+  $("#lot-harvested-at").value = localDateTimeValue(new Date().toISOString());
   $("#freshness-penalty").addEventListener("input", event => { $("#penalty-output").textContent = Number(event.target.value).toFixed(2); });
   $("#add-farm-form").addEventListener("submit", event => {
     event.preventDefault();
@@ -525,11 +787,11 @@ function wireEvents() {
   });
   $("#add-market-form").addEventListener("submit", event => {
     event.preventDefault();
-    submitRecord(event.currentTarget, "/api/markets", "market", data => ({ name: data.get("name"), region: data.get("region"), commodity: String(data.get("commodity")).trim().toLowerCase(), demand_kg: Number(data.get("demand_kg")), min_quality_score: Number(data.get("min_quality_score")), max_transit_hours: Number(data.get("max_transit_hours")) }));
+    submitRecord(event.currentTarget, "/api/markets", "market", data => ({ name: data.get("name"), region: data.get("region"), commodity: String(data.get("commodity")).trim().toLowerCase(), demand_kg: Number(data.get("demand_kg")), min_quality_score: Number(data.get("min_quality_score")), max_transit_hours: Number(data.get("max_transit_hours")), expected_sale_price_inr_per_kg: Number(data.get("expected_sale_price_inr_per_kg")) }));
   });
   $("#add-lane-form").addEventListener("submit", event => {
     event.preventDefault();
-    submitRecord(event.currentTarget, "/api/lanes", "lane", data => ({ farm_id: data.get("farm_id"), market_id: data.get("market_id"), cost_inr_per_kg: Number(data.get("cost_inr_per_kg")), capacity_kg: Number(data.get("capacity_kg")), transit_hours: Number(data.get("transit_hours")), enabled: true }));
+    submitRecord(event.currentTarget, "/api/lanes", "lane", data => ({ farm_id: data.get("farm_id"), market_id: data.get("market_id"), cost_inr_per_kg: Number(data.get("cost_inr_per_kg")), capacity_kg: Number(data.get("capacity_kg")), transit_hours: Number(data.get("transit_hours")), distance_km: Number(data.get("distance_km")), enabled: true }));
   });
   $("#reset-network").addEventListener("click", async () => {
     if (!window.confirm("Restore the original demonstration dataset? Current local records will be replaced.")) return;
