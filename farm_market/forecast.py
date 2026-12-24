@@ -58,7 +58,7 @@ def forecast_demand(observations: Any, horizon_periods: int = 3, window: int = 6
     forecasts: list[dict[str, Any]] = []
     for step in range(1, horizon_periods + 1):
         trend_component = trend * (1 - dampening**step) / (1 - dampening)
-        point = max(0.0, baseline + trend_component)
+        point = max(0.0, values[-1] + trend_component)
         spread = 1.645 * residual_sigma * math.sqrt(step)
         forecasts.append({
             "step": step,
@@ -73,6 +73,7 @@ def forecast_demand(observations: Any, horizon_periods: int = 3, window: int = 6
         "window_periods": count,
         "last_observed_demand_kg": round(values[-1], 2),
         "weighted_baseline_kg": round(baseline, 2),
+        "forecast_level_kg": round(values[-1], 2),
         "trend_kg_per_period": round(trend, 2),
         "residual_sigma_kg": round(residual_sigma, 2),
         "forecasts": forecasts,
