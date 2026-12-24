@@ -362,8 +362,10 @@ function renderAdvanced() {
       element("small", "", formatCommodity(lot.commodity) + " · " + lot.id));
     main.append(info);
     const value = element("div", "entity-value");
+    const ageInfo = (state.advancedSummary?.lots || []).find(item => item.lot_id === lot.id);
+    const remainingLabel = ageInfo ? (ageInfo.expired ? "Expired" : ageInfo.remaining_shelf_life_hours.toFixed(1) + " h remaining") : lot.shelf_life_hours + " h total shelf life";
     value.append(element("strong", "", formatKg(lot.quantity_kg)),
-      element("small", "", lot.shelf_life_hours + " h shelf life · " + lot.required_storage));
+      element("small", "", remainingLabel + " · " + lot.required_storage));
     const actions = element("div", "record-actions");
     actions.append(actionButton("edit", "lots", lot, "Edit"), actionButton("delete", "lots", lot, "Delete"));
     row.append(main, value, actions); lotTarget.append(row);
@@ -433,12 +435,18 @@ function renderPerishableResult(result) {
   const costGrid = element("div", "readiness-stats");
   [["Line-haul", formatMoney(result.transport_cost_inr)], ["Fleet operating", formatMoney(result.fleet_operating_cost_inr)],
     ["Procurement", formatMoney(result.procurement_cost_inr)], ["Total modeled cost", formatMoney(result.modeled_operating_cost_inr)],
-    ["Projected revenue", result.projected_revenue_inr === null ? "Not configured" : formatMoney(result.projected_revenue_inr)],
+    ["Freshness model score", formatMoney(result.freshness_penalty_model_inr)],
+    ["Expiry pressure score", formatMoney(result.expiry_pressure_model_score_inr)],
+    ["Projected revenue", result.projected_revenue_inr === null ? "Not available" : formatMoney(result.projected_revenue_inr)],
     ["Projected margin", result.projected_margin_inr === null ? "Not available" : formatMoney(result.projected_margin_inr)]].forEach(item => {
     const cell = element("div"); cell.append(element("span", "", item[0]), element("strong", "", item[1])); costGrid.append(cell);
   });
   cost.append(costGrid);
-  if (!result.financial_projection_available) cost.append(element("p", "scenario-caveat", "Enter expected market sale prices for every market receiving an allocation to calculate revenue and margin."));
+  if (!result.financial_projection_available) cost.append(element("p", "scenario-caveat",
+    result.vehicle_unassigned_kg > 0
+      ? "Margin is withheld because the available fleet cannot cover every planned kilogram. Increase compatible vehicle trip capacity and re-run the plan."
+      : "Enter expected market sale prices for every market receiving an allocation to calculate revenue and margin."));
+  cost.append(element("p", "scenario-caveat", "Freshness and expiry figures are planning scores, not cash expenses or carrier charges."));
   target.append(cost);
   const allocationPanel = element("article", "panel result-panel");
   allocationPanel.append(element("div", "panel-kicker", "LOT-LEVEL SHIPMENTS"), element("h2", "", "Perishable shipment recommendations"));
