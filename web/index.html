@@ -93,7 +93,7 @@
         <div class="form-row"><label>Capacity (kg)<input name="capacity_kg" type="number" min="1" max="1000000000" value="1500" required></label><label>Available trips<input name="available_trips" type="number" min="0" max="100000" value="10" required></label></div>
         <div class="form-row"><label>Cost (₹ / km)<input name="cost_per_km_inr" type="number" min="0" step="0.01" value="18" required></label><label>Fixed trip cost (₹)<input name="fixed_cost_per_trip_inr" type="number" min="0" step="0.01" value="250" required></label></div>
         <div class="form-row"><label>Max distance (km)<input name="max_distance_km" type="number" min="0" max="10000" step="0.1" value="400" required></label><label>Max transit (h)<input name="max_transit_hours" type="number" min="0" max="720" value="24" required></label></div>
-        <label class="inline-check"><input name="refrigerated" type="checkbox"> Refrigerated vehicle</label>
+        <label>Storage capability<select name="storage_capability"><option value="ambient">Ambient only</option><option value="chilled">Chilled / refrigerated</option><option value="frozen">Frozen transport</option></select></label>
         <button class="button button-secondary" type="submit">Add vehicle</button>
       </form>
     </article>
