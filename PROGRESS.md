@@ -63,6 +63,8 @@
 - [x] Added append-only local JSONL audit events for create, update, delete, and reset operations.
 - [x] Added recent activity timeline and audit read endpoint.
 - [x] Added shipment-plan CSV download with formula-injection protection.
+- [x] Added a parallel priority tomato lane so freshness-sensitivity scenarios produce a visible route change without changing the network's demand or supply totals.
+- [x] Added validated transport-lane origin/destination reassignment in the API and editor.
 - [x] Added tests for scenario comparisons, optimizer diagnostics, record lifecycle, API conflicts, and audit history.
 - [x] Bumped application version to 1.1.0 and updated README, CHANGELOG, PLAN, and SECURITY.
 - [ ] Run and verify the final hosted CI workflow against the latest main commit.
@@ -70,6 +72,6 @@
 
 ## Advanced release verification notes
 
-- The full Python suite is expected to contain 44 tests after the 1.1.0 additions; this count is not a pass claim until the latest Actions job completes.
+- The full Python suite is expected to contain 51 tests after the 1.1.0 additions; this count is not a pass claim until the latest Actions job completes.
 - Scenario comparisons report transport cost, flow, fulfilment and transit separately. They explicitly warn that modeled totals across different freshness-penalty assumptions are not like-for-like carrier prices.
 - Audit entries intentionally omit complete record payloads and are operational metadata, not a tamper-evident compliance ledger.
