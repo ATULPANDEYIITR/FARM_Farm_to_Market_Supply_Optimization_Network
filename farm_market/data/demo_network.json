@@ -20,13 +20,13 @@
     {"id": "market-delhi-onion", "name": "Ghazipur Onion Buyers", "region": "Delhi", "commodity": "onion", "demand_kg": 2500, "min_quality_score": 86, "max_transit_hours": 16}
   ],
   "lanes": [
-    {"id": "lane-agra-delhi-wheat", "farm_id": "farm-agra-wheat", "market_id": "market-delhi-wheat", "cost_inr?per_kg": 5.4, "capacity_kg": 7200, "transit_hours": 9, "enabled": true},
+    {"id": "lane-agra-delhi-wheat", "farm_id": "farm-agra-wheat", "market_id": "market-delhi-wheat", "cost_inr_per_kg": 5.4, "capacity_kg": 7200, "transit_hours": 9, "enabled": true},
     {"id": "lane-agra-lucknow-wheat", "farm_id": "farm-agra-wheat", "market_id": "market-lucknow-wheat", "cost_inr_per_kg": 4.2, "capacity_kg": 5000, "transit_hours": 6, "enabled": true},
     {"id": "lane-bulandshahr-delhi-potato", "farm_id": "farm-bulandshahr-potato", "market_id": "market-delhi-potato", "cost_inr_per_kg": 3.6, "capacity_kg": 4800, "transit_hours": 5, "enabled": true},
-    {"id": "lane-bulandshahr-lucknow-potato", "farm_id": "farm-bulandshahr-potato", "market_id": "market-lucknow-potato", "cost_inr?per_kg": 3.1, "capacity_kg": 3000, "transit_hours": 4, "enabled": true},
+    {"id": "lane-bulandshahr-lucknow-potato", "farm_id": "farm-bulandshahr-potato", "market_id": "market-lucknow-potato", "cost_inr_per_kg": 3.1, "capacity_kg": 3000, "transit_hours": 4, "enabled": true},
     {"id": "lane-kanpur-kanpur-tomato", "farm_id": "farm-kanpur-tomato", "market_id": "market-kanpur-tomato", "cost_inr_per_kg": 1.8, "capacity_kg": 2700, "transit_hours": 2, "enabled": true},
     {"id": "lane-kanpur-lucknow-tomato", "farm_id": "farm-kanpur-tomato", "market_id": "market-lucknow-tomato", "cost_inr_per_kg": 2.5, "capacity_kg": 2400, "transit_hours": 3, "enabled": true},
-    {"id": "lane-mango-delhi", "farm_id": "farm-lucknow-mango", "market_id": "market-delhi-mango", "cost_inr?per_kg": 7.2, "capacity_kg": 1300, "transit_hours": 10, "enabled": true},
+    {"id": "lane-mango-delhi", "farm_id": "farm-lucknow-mango", "market_id": "market-delhi-mango", "cost_inr_per_kg": 7.2, "capacity_kg": 1300, "transit_hours": 10, "enabled": true},
     {"id": "lane-mango-lucknow", "farm_id": "farm-lucknow-mango", "market_id": "market-lucknow-mango", "cost_inr_per_kg": 1.2, "capacity_kg": 2000, "transit_hours": 2, "enabled": true},
     {"id": "lane-bareilly-lucknow-onion", "farm_id": "farm-bareilly-onion", "market_id": "market-lucknow-onion", "cost_inr_per_kg": 2.8, "capacity_kg": 3500, "transit_hours": 5, "enabled": true},
     {"id": "lane-bareilly-delhi-onion", "farm_id": "farm-bareilly-onion", "market_id": "market-delhi-onion", "cost_inr_per_kg": 4.7, "capacity_kg": 2800, "transit_hours": 11, "enabled": true}
