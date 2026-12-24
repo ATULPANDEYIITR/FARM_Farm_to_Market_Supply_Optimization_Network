@@ -12,6 +12,7 @@ from typing import Sequence
 
 from farm_market import __version__
 from farm_market.optimizer import optimize_network
+from farm_market.perishability import optimize_perishable_network
 from farm_market.server import build_server
 from farm_market.store import NetworkStore
 
@@ -44,7 +45,10 @@ def make_parser() -> argparse.ArgumentParser:
     serve = subparsers.add_parser("serve", help="start the local dashboard and API")
     serve.add_argument("--host", default=os.environ.get("FARM_HOST", "127.0.0.1"))
     serve.add_argument("--port", type=int, default=int(os.environ.get("FARM_PORT", "8080")))
-    subparsers.add_parser("optimize", help="run the current network optimization and print JSON")
+    subparsers.add_parser("optimize", help="run the aggregate network optimization and print JSON")
+    perishable = subparsers.add_parser("perishable-optimize", help="run lot, shelf-life, and fleet-aware planning")
+    perishable.add_argument("--planning-at", help="timezone-aware ISO-8601 planning timestamp")
+    perishable.add_argument("--freshness-penalty", type=float, default=0.02)
     subparsers.add_parser("check", help="validate data and print a concise readiness report")
     subparsers.add_parser("reset", help="restore the synthetic demonstration network")
     return parser
@@ -74,18 +78,36 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "optimize":
         print(json.dumps(optimize_network(store.get()), indent=2))
         return 0
+    if args.command == "perishable-optimize":
+        result = optimize_perishable_network(
+            store.get(),
+            planning_at=args.planning_at,
+            freshness_penalty_inr_per_kg_hour=args.freshness_penalty,
+        )
+        print(json.dumps(result, indent=2))
+        return 0
     if args.command == "check":
         network = store.get()
         result = optimize_network(network)
+        perishable_result = None
+        if network.get("lots") and network.get("vehicles"):
+            perishable_result = optimize_perishable_network(network)
         print(json.dumps({
             "status": "ready",
             "version": __version__,
+            "schema_version": network["schema_version"],
             "farms": len(network["farms"]),
             "markets": len(network["markets"]),
             "lanes": len(network["lanes"]),
+            "inventory_lots": len(network["lots"]),
+            "inventory_lot_quantity_kg": sum(item["quantity_kg"] for item in network["lots"]),
+            "fleet_vehicles": len(network["vehicles"]),
+            "enabled_fleet_vehicles": sum(1 for item in network["vehicles"] if item["enabled"]),
             "demo_data": True,
             "optimization_status": result["status"],
             "demand_fulfillment_pct": result["fulfillment_pct"],
+            "perishable_plan_status": perishable_result["status"] if perishable_result else "not_configured",
+            "perishable_fleet_unassigned_kg": perishable_result["vehicle_unassigned_kg"] if perishable_result else 0,
         }, indent=2))
         return 0
     if args.command == "reset":
