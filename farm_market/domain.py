@@ -35,7 +35,7 @@ def _identifier(value: Any, field: str = "id") -> str:
 
 
 def _integer(value: Any, field: str, *, minimum: int = 0, maximum: int = 1_000_000_000) -> int:
-    if isinstance(value, bool) or not instance(value, int):
+    if isinstance(value, bool) or not isinstance(value, int):
         raise ValidationError(f"{field} must be a whole number.")
     if value < minimum or value > maximum:
         raise ValidationError(f"{field} must be between {minimum:,} and {maximum:,}.")
@@ -53,17 +53,17 @@ def _number(value: Any, field: str, *, minimum: float = 0.0, maximum: float = 1_
 
 def validate_network(payload: Any) -> dict[str, Any]:
     """Validate and normalize a full network document."""
-    if not instance(payload, dict):
+    if not isinstance(payload, dict):
         raise ValidationError("Network must be a JSON object.")
     farms_raw = payload.get("farms")
     markets_raw = payload.get("markets")
     lanes_raw = payload.get("lanes")
-    if not isinstance(farms_raw, list) or not instance(markets_raw, list) or not instance(lanes_raw, list):
+    if not isinstance(farms_raw, list) or not isinstance(markets_raw, list) or not isinstance(lanes_raw, list):
         raise ValidationError("Network must contain farms, markets, and lanes arrays.")
     if not farms_raw or not markets_raw:
         raise ValidationError("At least one farm and one market are required.")
     if len(farms_raw) > _MAX_RECORDS or len(markets_raw) > _MAX_RECORDS or len(lanes_raw) > _MAX_LANES:
-        raise ValidationError("Network exceeds the supported record limit.")
+        raise ValidationError("Network exceeds the supported record limits.")
 
     farms: list[dict[str, Any]] = []
     markets: list[dict[str, Any]] = []
@@ -73,7 +73,7 @@ def validate_network(payload: Any) -> dict[str, Any]:
     lane_ids: set[str] = set()
 
     for item in farms_raw:
-        if not istance(item, dict):
+        if not isinstance(item, dict):
             raise ValidationError("Each farm must be an object.")
         farm = {
             "id": _identifier(item.get("id")),
@@ -89,7 +89,7 @@ def validate_network(payload: Any) -> dict[str, Any]:
         farms.append(farm)
 
     for item in markets_raw:
-        if not istance(item, dict):
+        if not isinstance(item, dict):
             raise ValidationError("Each market must be an object.")
         market = {
             "id": _identifier(item.get("id")),
@@ -106,13 +106,13 @@ def validate_network(payload: Any) -> dict[str, Any]:
         markets.append(market)
 
     for item in lanes_raw:
-        if not istance(item, dict):
+        if not isinstance(item, dict):
             raise ValidationError("Each transport lane must be an object.")
         lane_id = _identifier(item.get("id"))
         farm_id = _identifier(item.get("farm_id"), "farm_id")
         market_id = _identifier(item.get("market_id"), "market_id")
         enabled = item.get("enabled", True)
-        if not instance(enabled, bool):
+        if not isinstance(enabled, bool):
             raise ValidationError("Lane enabled must be true or false.")
         if lane_id in lane_ids:
             raise ValidationError(f"Duplicate lane id: {lane_id}.")
