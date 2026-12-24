@@ -70,6 +70,17 @@ class DomainValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "include a timezone"):
             validate_network(self.network)
 
+    def test_unsupported_schema_versions_are_rejected(self):
+        self.network["schema_version"] = 3
+        with self.assertRaisesRegex(ValidationError, "Unsupported network schema_version"):
+            validate_network(self.network)
+
+    def test_vehicle_storage_capability_must_match_legacy_flag(self):
+        self.network["vehicles"][0]["storage_capability"] = "ambient"
+        self.network["vehicles"][0]["refrigerated"] = True
+        with self.assertRaisesRegex(ValidationError, "conflicts"):
+            validate_network(self.network)
+
     def test_vehicle_capacity_must_be_positive(self):
         self.network["vehicles"][0]["capacity_kg"] = 0
         with self.assertRaisesRegex(ValidationError, "between 1"):
