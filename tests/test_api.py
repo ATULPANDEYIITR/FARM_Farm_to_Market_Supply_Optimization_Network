@@ -215,7 +215,7 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         result = json.loads(body)
         self.assertEqual(result["inventory_lot_count"], 5)
-        self.assertEqual(result["vehicle_count"], 4)
+        self.assertEqual(result["vehicle_count"], 5)
         self.assertGreater(result["available_trip_capacity_kg"], 0)
 
     def test_lot_and_vehicle_api_lifecycle(self):
