@@ -199,21 +199,17 @@ def optimize_network(payload: dict[str, Any], freshness_penalty_inr_per_kg_hour:
         "total_cost_inr": round(transport_cost + freshness_cost, 2),
         "average_transit_hours": round(transit_weighted_hours / shipped_kg, 1) if shipped_kg else 0.0,
         "freshness_penalty_inr_per_kg_hour": penalty,
-        "allocations": sorted(allocations, key=lambda item: (item["market_name"], item["name"])),
+        "allocations": sorted(allocations, key=lambda item: (item["market_name"], item["farm_name"])),
         "market_shortfalls": [
             {"market_id": market["id"], "market_name": market["name"], "commodity": market["commodity"],
              "demand_kg": market["demand_kg"], "shipped_kg": shipped_by_market[market["id"]],
-              "unfilled_kg": market["demand_kg"] - shipped_by_market[market["id"]}
+             "unfilled_kg": market["demand_kg"] - shipped_by_market[market["id"]]}
             for market in markets if market["demand_kg"] > shipped_by_market[market["id"]]
         ],
         "farm_remaining": [
-            {
-                "farm_id": farm["id"],
-                "farm_name": farm["name"],
-                "available_kg": farm["available_kg"],
-                "allocated_kg": shipped_by_farm[farm["id"]],
-                "remaining_kg": farm["available_kg"] - shipped_by_farm[farm["id"]]
-            }
+            {"farm_id": farm["id"], "farm_name": farm["name"],
+             "available_kg": farm["available_kg"], "allocated_kg": shipped_by_farm[farm["id"]],
+             "remaining_kg": farm["available_kg"] - shipped_by_farm[farm["id"]]}
             for farm in farms if farm["available_kg"] > shipped_by_farm[farm["id"]]
         ],
         "assumptions": [
