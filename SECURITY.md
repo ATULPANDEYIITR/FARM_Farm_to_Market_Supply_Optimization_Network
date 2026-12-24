@@ -47,3 +47,8 @@ The demand forecast is a baseline method and does not validate its assumptions a
 
 
 Financial projections are suppressed whenever planned shipment volume cannot be fully covered by the configured fleet. This avoids presenting a cash-margin estimate for an incomplete vehicle assignment. Freshness and expiry-pressure values are decision scores only; they are not accounting entries or payable freight charges.
+
+
+## Cold-chain capability
+
+Fleet storage capability is modeled as one of ambient, chilled, or frozen. Legacy refrigerated=true records are normalized to chilled; they are not assumed to support frozen transport. A frozen lot can only be assigned to a vehicle explicitly marked frozen. Operators must verify actual vehicle equipment, temperature logging, handling procedures, and regulatory compliance outside this planning model.
