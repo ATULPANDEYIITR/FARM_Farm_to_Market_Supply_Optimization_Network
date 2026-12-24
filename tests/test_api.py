@@ -219,8 +219,11 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertGreater(result["available_trip_capacity_kg"], 0)
 
     def test_lot_and_vehicle_api_lifecycle(self):
+        farm = {"id": "farm-api-lot", "name": "API Lot Farm", "region": "Test", "commodity": "rice", "available_kg": 100, "quality_score": 92}
+        status, _, _ = self.request("/api/farms", farm, {"Content-Type": "application/json"})
+        self.assertEqual(status, 201)
         lot = {
-            "id": "lot-api-extra", "farm_id": "farm-agra-wheat", "commodity": "wheat",
+            "id": "lot-api-extra", "farm_id": "farm-api-lot", "commodity": "rice",
             "quantity_kg": 50, "harvested_at": "2026-12-24T00:00:00Z",
             "shelf_life_hours": 720, "quality_score": 90,
             "quality_decay_points_per_day": 0.1, "required_storage": "ambient",
