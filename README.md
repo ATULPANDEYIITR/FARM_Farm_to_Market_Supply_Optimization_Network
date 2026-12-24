@@ -47,10 +47,10 @@ The first run creates the local data file at var/network.json from the bundled d
 ## Command-line operations
 
 ~~~bash
-python3 main.py check       # validate data and run a readiness optimization
-python3 main.py optimize    # print the shipment plan as JSON
-python3 main.py reset       # restore the synthetic demonstration records
-python3 main.py serve       # start the dashboard and API
+python3 main.py check
+python3 main.py optimize
+python3 main.py reset
+python3 main.py serve
 python3 main.py --version
 ~~~
 
