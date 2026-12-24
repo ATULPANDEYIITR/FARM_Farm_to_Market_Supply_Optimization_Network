@@ -2,6 +2,35 @@
 
 All notable project changes are recorded here.
 
+## [2.0.0] - 2026-12-24
+
+### Added
+
+- Version-2 network schema with backwards-compatible version-1 workspace normalization and persisted migration.
+- Traceable inventory lots with harvest timestamps, shelf life, quality decay, storage requirements and procurement-cost assumptions.
+- Vehicle fleet records with payload, distance, transit, refrigeration, trip availability and operating-cost constraints.
+- Demand forecasting baseline using a weighted recent level and damped linear trend, with residual-based planning ranges and explicit limitations.
+- Perishability-aware min-cost flow from inventory lots to markets, enforcing lot quantity, lane capacity, buyer demand, commodity, quality-at-arrival and remaining shelf-life constraints.
+- Earliest-expiry-first fleet trip assignment with eligible-vehicle selection and explicit unassigned-volume reporting.
+- Indicative financial projection for procurement, line-haul, fleet operating cost, sale revenue and margin when market price assumptions are complete.
+- Advanced Planning dashboard view for forecasts, inventory-lot management, fleet registration and perishable shipment results.
+- Planning summary endpoint for lot ageing, expiry and available fleet capacity.
+- Automated tests for schema migration, lot integrity, forecast validation, perishability, vehicle compatibility and advanced UI controls.
+
+### Changed
+
+- Application version advanced to 2.0.0.
+- Existing version-1 network files are normalized and persisted using the version-2 schema when loaded.
+- The data workspace now captures expected market sale price and route distance.
+- Documentation distinguishes optimization scores from actual operating expenses.
+
+### Limitations
+
+- Demand forecasts are statistical baselines, not seasonality-aware machine-learning predictions.
+- Vehicle trip allocation is a heuristic overlay, not a globally optimal multi-vehicle routing/scheduling solver.
+- All inventory, shelf-life, quality-decay, distance, fleet, procurement, line-haul and sale-price data are operator assumptions.
+- FARM does not provide dispatch confirmation, live vehicle tracking, live traffic, weather, market-price feeds or payment execution.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added
@@ -13,7 +42,7 @@ All notable project changes are recorded here.
 - Responsive record editor, delete confirmations, scenario comparison table, and recent activity timeline.
 - Append-only local JSONL audit history for successful create, update, delete, and reset operations.
 - Spreadsheet-safe shipment-plan CSV export, including lane, farm, market, quantity, transit, and cost fields.
-- Automated tests for scenarios, route explanations, record lifecycle, and audit history.
+- Automated tests for scenarios, route explanations, record lifecycle, API conflicts, and audit history.
 
 ### Changed
 
