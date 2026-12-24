@@ -25,6 +25,7 @@ class ScenarioComparisonTests(unittest.TestCase):
             self.assertIn("average_transit_hours", scenario)
             self.assertIn("allocations", scenario)
         self.assertTrue(any("must not be compared" in note for note in result["comparison_guidance"]))
+        self.assertGreater(result["scenarios"][-1]["changed_lane_count_vs_baseline"], 0)
 
     def test_scenario_count_is_bounded(self):
         for values in ([], [0], list(range(9))):
