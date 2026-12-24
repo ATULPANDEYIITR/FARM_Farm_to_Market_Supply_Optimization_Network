@@ -44,3 +44,6 @@ Inventory lots include harvest timestamps, quantities, shelf-life assumptions, q
 These values are operational inputs, not verified third-party data. The local planning API is unauthenticated and must remain behind the same loopback-only boundary unless an authenticated access layer is deployed. Treat inventory, vehicle and margin data as commercially sensitive. Back up the v2 JSON workspace and audit file together.
 
 The demand forecast is a baseline method and does not validate its assumptions against live market signals. The fleet allocation step is heuristic. Do not use the output as a dispatch instruction without human review and operational checks.
+
+
+Financial projections are suppressed whenever planned shipment volume cannot be fully covered by the configured fleet. This avoids presenting a cash-margin estimate for an incomplete vehicle assignment. Freshness and expiry-pressure values are decision scores only; they are not accounting entries or payable freight charges.

@@ -29,7 +29,7 @@
 
 ## Demonstration network
 
-- 5 farms, 10 market demand nodes, 11 enabled transport lanes.
+- 5 farms, 10 market demand nodes, 11 enabled transport lanes, 5 traceable inventory lots and 4 fleet vehicles.
 - Available supply: 36,200 kg.
 - Registered demand: 34,300 kg.
 - Allocated shipment volume: 32,600 kg (95.0% fulfilment).
@@ -72,7 +72,7 @@
 
 ## Advanced release verification notes
 
-- The full Python suite is expected to contain 51 tests after the 1.1.0 additions; this count is not a pass claim until the latest Actions job completes.
+- FARM 1.1.0 contained 51 tests. FARM 2.0.0 expands the suite to 76 test methods; this is a source count, not a pass claim until hosted Actions finishes.
 - Scenario comparisons report transport cost, flow, fulfilment and transit separately. They explicitly warn that modeled totals across different freshness-penalty assumptions are not like-for-like carrier prices.
 - Audit entries intentionally omit complete record payloads and are operational metadata, not a tamper-evident compliance ledger.
 
@@ -84,10 +84,11 @@
 - [x] Added demand forecasting baseline with ordered observations, damped trend, bounded horizon/history and caveats.
 - [x] Added lot-to-market allocation enforcing lot quantity, lane capacity, market demand, shelf-life and estimated arrival-quality constraints.
 - [x] Added refrigerated/ambient vehicle eligibility, payload and trip assignment heuristic with explicit unassigned kilograms.
-- [x] Added indicative procurement, line-haul, fleet cost, expected revenue and margin when prices are configured.
+- [x] Added indicative procurement, line-haul, fleet cost, expected revenue and margin when prices are configured and fleet assignments are complete.
+- [x] Added market-level fleet shortfall reporting and suppressed margin when any recommended kilograms lack a vehicle trip.
 - [x] Added planning summary API and Advanced Planning UI for forecasts, lots and vehicles.
 - [x] Added v2 CRUD endpoints for lots and vehicles.
-- [x] Added tests for schema migration, forecast validation, lot constraints, expiry, refrigeration, fleet assignments and UI controls.
+- [x] Added tests for schema migration, forecast validation, lot constraints, expiry, refrigeration, fleet assignments, fleet shortfalls, financial-projection safeguards and UI controls.
 - [ ] Verify the latest FARM 2.0 GitHub Actions run and resolve any failures without weakening tests.
 
 ## FARM 2.0 model limitations
