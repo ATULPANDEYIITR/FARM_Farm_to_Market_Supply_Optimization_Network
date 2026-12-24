@@ -29,7 +29,7 @@
 
 ## Demonstration network
 
-- 5 farms, 10 market demand nodes, 11 enabled transport lanes, 5 traceable inventory lots and 4 fleet vehicles.
+- 5 farms, 10 market demand nodes, 11 enabled transport lanes, 5 traceable inventory lots and 5 fleet vehicles.
 - Available supply: 36,200 kg.
 - Registered demand: 34,300 kg.
 - Allocated shipment volume: 32,600 kg (95.0% fulfilment).
