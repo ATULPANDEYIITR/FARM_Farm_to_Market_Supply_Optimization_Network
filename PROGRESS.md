@@ -38,7 +38,7 @@
 
 ## Pending and limitations
 
-- GitHub Actions execution after the final commits must be inspected before declaring hosted CI successful.
+- First hosted CI attempt: C++17 build, frontend syntax check, and Docker image build passed; both Python jobs failed during setup because the workflow passed an unintended leading backslash to setup-python. The matrix expression is corrected. The follow-up run for the corrected workflow is queued; hosted Python results remain unverified.
 - Docker is not installed locally; CI contains a Docker image build job.
 - Fresh Git clone was blocked because the local execution environment could not resolve github.com. GitHub reads/writes were performed through the connected repository integration and a clean independent source copy was tested.
 - The GitHub integration has no tag-creation action. The original commit is preserved on backup-before-agent; no backup or release tag was created.
@@ -47,6 +47,6 @@
 
 ## Next steps
 
-- Inspect hosted GitHub Actions runs and resolve any failures without weakening tests.
+- Confirm the queued GitHub Actions run completes successfully for both Python versions, frontend syntax, native C++17 tests, and Docker image build.
 - Re-read key committed files from main and verify the final commit head.
 - Record the exact final CI outcome and remaining deployment/tag limitations here.
