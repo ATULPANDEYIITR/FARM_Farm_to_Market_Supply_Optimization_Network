@@ -84,7 +84,7 @@ class PerishabilityPlanningTests(unittest.TestCase):
         self.assertEqual(result["status"], "fleet_shortfall")
         self.assertFalse(result["financial_projection_available"])
         self.assertIsNone(result["projected_margin_inr"])
-        self.assertTrue(any(item["fleet_unassigned_kg"] > 0 for item in result["market_shortfalls"]))
+        self.assertTrue(any(item["fleet_unassigned_kg"] > 0 for item in result["fleet_shortfalls"]))
 
 if __name__ == "__main__":
     unittest.main()
