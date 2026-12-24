@@ -19,7 +19,7 @@ Deliver a local-first farm-to-market planning application that helps operators u
 - [x] README, CHANGELOG, .env.example, .gitignore, PLAN, PROGRESS, and SECURITY document usage and deployment boundaries.
 - [x] Clean independent source-copy verification follows documented setup/build/test commands.
 - [x] No secrets, paid-service dependencies, visibility changes, or license changes introduced.
-- [x] Scenario sensitivity analysis compares multiple freshness assumptions against one network snapshot.
+- [x] Scenario sensitivity analysis compares multiple freshness assumptions against one network snapshot and demonstrates route changes.
 - [x] Optimizer explains lane eligibility, market shortfalls, and commodity-level cost contribution.
 - [x] Farms, markets, and lanes support validated updates and reference-safe deletion.
 - [x] Successful network mutations produce local audit events and API reads expose recent activity.
