@@ -118,6 +118,16 @@ class StoreTests(unittest.TestCase):
             self.assertFalse(any(item["id"] == "vehicle-extra" for item in store.get()["vehicles"]))
             self.assertFalse(any(item["id"] == "lot-extra" for item in store.get()["lots"]))
 
+    def test_vehicle_storage_capability_update_synchronizes_legacy_flag(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = NetworkStore(Path(directory) / "network.json", SEED)
+            updated = store.update("vehicles", "vehicle-chilled-01", {"storage_capability": "ambient"})
+            self.assertEqual(updated["storage_capability"], "ambient")
+            self.assertFalse(updated["refrigerated"])
+            updated = store.update("vehicles", "vehicle-chilled-01", {"storage_capability": "frozen"})
+            self.assertEqual(updated["storage_capability"], "frozen")
+            self.assertTrue(updated["refrigerated"])
+
     def test_farm_cannot_be_deleted_while_inventory_lot_exists(self):
         with tempfile.TemporaryDirectory() as directory:
             store = NetworkStore(Path(directory) / "network.json", SEED)
