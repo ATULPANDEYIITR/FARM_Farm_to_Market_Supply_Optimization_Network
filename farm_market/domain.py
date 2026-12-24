@@ -68,6 +68,9 @@ def validate_network(payload: Any) -> dict[str, Any]:
     """Validate and normalize a complete network; v1 files migrate to v2 in memory."""
     if not isinstance(payload, dict):
         raise ValidationError("Network must be a JSON object.")
+    schema_version = payload.get("schema_version", 1)
+    if isinstance(schema_version, bool) or schema_version not in {1, 2}:
+        raise ValidationError("Unsupported network schema_version; supported versions are 1 and 2.")
     farms_raw = payload.get("farms")
     markets_raw = payload.get("markets")
     lanes_raw = payload.get("lanes")
