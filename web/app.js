@@ -487,7 +487,12 @@ function renderPerishableResult(result) {
     row.append(element("span", "", item.lot_id), element("span", "", "Lot remaining"), element("strong", "", formatKg(item.remaining_kg)));
     list.append(row);
   });
-  if (!list.children.length) list.append(element("div", "empty-state", "No market shortfall or remaining lot inventory."));
+  result.fleet_shortfalls.forEach(item => {
+    const row = element("div", "shortfall-row");
+    row.append(element("span", "", item.market_name), element("span", "", "Fleet unassigned"), element("strong", "", formatKg(item.fleet_unassigned_kg)));
+    list.append(row);
+  });
+  if (!list.children.length) list.append(element("div", "empty-state", "No market shortfall, fleet gap or remaining lot inventory."));
   shortfalls.append(list);
   shortfalls.append(element("p", "scenario-caveat", result.assumptions.join(" ")));
   target.append(shortfalls);
