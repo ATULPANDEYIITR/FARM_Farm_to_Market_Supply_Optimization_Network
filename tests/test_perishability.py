@@ -73,5 +73,18 @@ class PerishabilityPlanningTests(unittest.TestCase):
         self.assertIsNone(result["projected_margin_inr"])
 
 
+
+    def test_fleet_shortfall_is_reported_and_margin_is_suppressed(self):
+        network = json.loads(DEMO.read_text(encoding="utf-8"))
+        for vehicle in network["vehicles"]:
+            vehicle["capacity_kg"] = 100
+            vehicle["available_trips"] = 1
+        result = optimize_perishable_network(network, planning_at=self.planning_at)
+        self.assertGreater(result["vehicle_unassigned_kg"], 0)
+        self.assertEqual(result["status"], "fleet_shortfall")
+        self.assertFalse(result["financial_projection_available"])
+        self.assertIsNone(result["projected_margin_inr"])
+        self.assertTrue(any(item["fleet_unassigned_kg"] > 0 for item in result["market_shortfalls"]))
+
 if __name__ == "__main__":
     unittest.main()
