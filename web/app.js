@@ -40,7 +40,7 @@ async function api(path, options = {}) {
 }
 function setBusy(value) {
   state.busy = value;
-  $('[data-action="run-optimizer"]').forEach(button => {
+  $$('[data-action="run-optimizer"]').forEach(button => {
     button.disabled = value;
     button.textContent = value ? "Optimizing…" : "✳  Run optimization";
   });
