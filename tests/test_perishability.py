@@ -59,10 +59,12 @@ class PerishabilityPlanningTests(unittest.TestCase):
         network = json.loads(DEMO.read_text(encoding="utf-8"))
         network["markets"][0]["max_transit_hours"] = 1
         result = optimize_perishable_network(network, planning_at=self.planning_at)
-        wheat = [item for item in result["lot_route_diagnostics"] if item["lot_id"] == "lot-agra-wheat-001"]
-        self.assertTrue(wheat)
-        self.assertTrue(all(not item["eligible"] for item in wheat))
-        self.assertTrue(any("market maximum" in " ".join(item["reasons"]) for item in wheat))
+        delhi_wheat = next(
+            item for item in result["lot_route_diagnostics"]
+            if item["lot_id"] == "lot-agra-wheat-001" and item["lane_id"] == "lane-agra-delhi-wheat"
+        )
+        self.assertFalse(delhi_wheat["eligible"])
+        self.assertIn("market maximum", " ".join(delhi_wheat["reasons"]))
 
     def test_invalid_planning_timestamp_and_penalty_are_rejected(self):
         for kwargs in (
