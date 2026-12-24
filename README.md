@@ -109,6 +109,7 @@ All API endpoints are same-origin JSON endpoints. Record mutations generate loca
 | GET | /api/dashboard | Aggregate KPIs and commodity summaries. |
 | GET | /api/network | Current farms, markets, and lanes. |
 | GET | /api/audit?limit=50 | Most recent local create, update, delete, and reset events (limit 1–200). |
+| GET | /api/exports/plan.csv | Download the current optimized allocation as CSV. Optional freshness-penalty query parameter uses the current optimizer model. |
 | POST | /api/optimize | Generate a shipment plan. Optional JSON contains freshness_penalty_inr_per_kg_hour. |
 | POST | /api/scenarios | Compare 2–8 unique freshness_penalties against one network snapshot. |
 | POST | /api/farms | Add a farm record. |
