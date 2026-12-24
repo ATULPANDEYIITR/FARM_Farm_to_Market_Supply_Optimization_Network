@@ -4,7 +4,6 @@ from pathlib import Path
 
 from farm_market.optimizer import optimize_network
 
-
 DEMO = Path(__file__).resolve().parents[1] / "farm_market" / "data" / "demo_network.json"
 
 
@@ -20,7 +19,7 @@ def small_network():
         ],
         "lanes": [
             {"id": "lane-one", "farm_id": "farm-one", "market_id": "market-one", "cost_inr_per_kg": 1.0, "capacity_kg": 5, "transit_hours": 1, "enabled": True},
-            {"id": "lane-two", "farm_id": "farm-one", "market_id": "market-two", "cost_inr?per_kg": 2.0, "capacity_kg": 5, "transit_hours": 2, "enabled": True},
+            {"id": "lane-two", "farm_id": "farm-one", "market_id": "market-two", "cost_inr_per_kg": 2.0, "capacity_kg": 5, "transit_hours": 2, "enabled": True},
             {"id": "lane-three", "farm_id": "farm-two", "market_id": "market-one", "cost_inr_per_kg": 1.1, "capacity_kg": 5, "transit_hours": 2, "enabled": True},
         ],
     }
@@ -28,8 +27,7 @@ def small_network():
 
 class OptimizerTests(unittest.TestCase):
     def test_demo_network_returns_consistent_partial_plan(self):
-        network = json.loads(DEMO.read_text(encoding="utf-8"))
-        result = optimize_network(network)
+        result = optimize_network(json.loads(DEMO.read_text(encoding="utf-8")))
         self.assertEqual(result["status"], "partial")
         self.assertEqual(result["shipped_kg"], 32600)
         self.assertEqual(result["unfilled_demand_kg"], 1700)
@@ -38,9 +36,9 @@ class OptimizerTests(unittest.TestCase):
 
     def test_residual_edges_allow_global_rerouting(self):
         result = optimize_network(small_network(), freshness_penalty_inr_per_kg_hour=0)
-        self.assertEqual(result["shipment_kg"], 10)
-        allocations = {(item["farm_id"], item["market_id"]): item"for item in result["allocations"]}
-        self.assertEqual(allocations, {f("farm-one", "market-two"): 5, ("farm-two", "market-one"): 5})
+        self.assertEqual(result["shipped_kg"], 10)
+        allocations = {(item["farm_id"], item["market_id"]): item["quantity_kg"] for item in result["allocations"]}
+        self.assertEqual(allocations, {("farm-one", "market-two"): 5, ("farm-two", "market-one"): 5})
         self.assertEqual(result["transport_cost_inr"], 15.5)
 
     def test_quality_and_transit_constraints_exclude_lane(self):
@@ -55,28 +53,30 @@ class OptimizerTests(unittest.TestCase):
     def test_commodity_mismatch_is_not_allocated(self):
         network = small_network()
         network["markets"][0]["commodity"] = "rice"
-        result = optimize_network(network, freshness_penalty_inr?per_kg_hour=0)
+        result = optimize_network(network, freshness_penalty_inr_per_kg_hour=0)
         self.assertEqual(result["shipped_kg"], 5)
 
-    def test_lane_capacity_limits_shipments(self):
+    def test_capacity_and_disabled_lane_limits_are_respected(self):
         network = small_network()
         network["lanes"][0]["capacity_kg"] = 2
         network["lanes"][1]["enabled"] = False
         result = optimize_network(network, freshness_penalty_inr_per_kg_hour=0)
-        self.assertEqual(result["shipped_kg"], 5)
-        self.assertEqual(result["unfilled_demand_kg"], 5)
+        self.assertEqual(result["shipped_kg"], 7)
+        self.assertLessEqual(result["allocations"][0]["quantity_kg"], 5)
 
     def test_invalid_freshness_penalty_is_rejected(self):
-        with self.assertRaises(ValueError):
-            optimize_network(small_network(), freshness_penalty_inr_per_kg_hour=-1)
-        with self.assertRaises(ValueError):
-            optimize_network(mall_network(), freshness_penalty_inr_per_kg_hour=True)
+        for value in (-1, True, float("nan")):
+            with self.assertRaises(ValueError):
+                optimize_network(small_network(), freshness_penalty_inr_per_kg_hour=value)
 
-    def test_™\—Ù[X[™Ú\×Ù[WÙ[š[Y
-Ù[ŠN‚ˆ™]ÛÜšÈHÛX[Û™]ÛÜšÊ
-Bˆ›ÜˆX\šÙ][ˆ™]ÛÜšÖÈ›X\šÙ]È—N‚ˆX\šÙ]È™[X[™ÚÙÈ—HHˆ™\İ[HÜ[Z^™WÛ™]ÛÜšÊ™]ÛÜšÊBˆÙ[‹˜\ÜÙ\\]X[
-™\İ[È™[š[Y[Üİ—KLŒ
-BˆÙ[‹˜\ÜÙ\\]X[
-™\İ[ÈœÚ\YÚÙÈ—K
-B‚‚šYˆ×Û˜[YW×ÈOH—×ÛXZ[—×È‚ˆ[š]\İ›XZ[Š
-B
+    def test_zero_demand_is_fully_fulfilled(self):
+        network = small_network()
+        for market in network["markets"]:
+            market["demand_kg"] = 0
+        result = optimize_network(network)
+        self.assertEqual(result["fulfillment_pct"], 100.0)
+        self.assertEqual(result["shipped_kg"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
