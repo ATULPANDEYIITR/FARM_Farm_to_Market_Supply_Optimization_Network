@@ -170,6 +170,8 @@ def optimize_perishable_network(
 
     remaining_trips = {vehicle["id"]: vehicle["available_trips"] for vehicle in vehicles}
     vehicle_assignments: list[dict[str, Any]] = []
+    vehicle_assigned_by_lot: dict[str, int] = {}
+    vehicle_assigned_by_market: dict[str, int] = {}
     fleet_operating_cost = 0.0
     unassigned_kg = 0
     lot_by_id = {lot["id"]: lot for lot in lots}
@@ -188,7 +190,8 @@ def optimize_perishable_network(
                 and (lot["required_storage"] == "ambient" or vehicle["refrigerated"])
             ),
             key=lambda vehicle: (
-                vehicle["fixed_cost_per_trip_inr"] + vehicle["cost_per_km_inr"] * lane["distance_km"],
+                (vehicle["fixed_cost_per_trip_inr"] + vehicle["cost_per_km_inr"] * lane["distance_km"])
+                / vehicle["capacity_kg"],
                 vehicle["id"],
             ),
         )
@@ -199,6 +202,8 @@ def optimize_perishable_network(
                 remaining_trips[vehicle["id"]] -= 1
                 remaining_quantity -= carried
                 fleet_operating_cost += operating_cost
+                vehicle_assigned_by_lot[allocation["lot_id"]] = vehicle_assigned_by_lot.get(allocation["lot_id"], 0) + carried
+                vehicle_assigned_by_market[allocation["market_id"]] = vehicle_assigned_by_market.get(allocation["market_id"], 0) + carried
                 vehicle_assignments.append({
                     "vehicle_id": vehicle["id"], "vehicle_name": vehicle["name"],
                     "lot_id": allocation["lot_id"], "lane_id": lane["id"],
@@ -228,14 +233,19 @@ def optimize_perishable_network(
     allocated = sum(item["quantity_kg"] for item in allocations)
     market_shortfalls = [
         {"market_id": market_id, "market_name": market["name"], "demand_kg": market["demand_kg"],
-         "allocated_kg": market_allocations[market_id], "unfilled_kg": market["demand_kg"] - market_allocations[market_id]}
+         "allocated_kg": market_allocations[market_id],
+         "vehicle_assigned_kg": vehicle_assigned_by_market.get(market_id, 0),
+         "fleet_unassigned_kg": market_allocations[market_id] - vehicle_assigned_by_market.get(market_id, 0),
+         "unfilled_kg": market["demand_kg"] - market_allocations[market_id]}
         for market_id, market in markets.items() if market_allocations[market_id] < market["demand_kg"]
     ]
     lot_remaining = [
         {"lot_id": lot["id"], "farm_id": lot["farm_id"], "commodity": lot["commodity"],
-         "available_kg": lot["quantity_kg"], "allocated_kg": assigned_lots.get(lot["id"], 0),
-         "remaining_kg": lot["quantity_kg"] - assigned_lots.get(lot["id"], 0)}
-        for lot in lots if lot["quantity_kg"] > assigned_lots.get(lot["id"], 0)
+         "available_kg": lot["quantity_kg"],
+         "planned_allocated_kg": assigned_lots.get(lot["id"], 0),
+         "allocated_kg": vehicle_assigned_by_lot.get(lot["id"], 0),
+         "remaining_kg": lot["quantity_kg"] - vehicle_assigned_by_lot.get(lot["id"], 0)}
+        for lot in lots if lot["quantity_kg"] > vehicle_assigned_by_lot.get(lot["id"], 0)
     ]
     modeled_operating_cost = round(transport_cost + procurement_cost + fleet_cost, 2)
     return {
@@ -254,9 +264,9 @@ def optimize_perishable_network(
         "modeled_operating_cost_inr": modeled_operating_cost,
         "freshness_penalty_model_inr": round(sum(item["freshness_penalty_model_inr"] for item in allocations), 2),
         "expiry_pressure_model_score_inr": round(sum(item["expiry_pressure_model_score_inr"] for item in allocations), 2),
-        "projected_revenue_inr": round(projected_revenue, 2) if revenue_available and allocations else None,
-        "projected_margin_inr": round(projected_revenue - modeled_operating_cost, 2) if revenue_available and allocations else None,
-        "financial_projection_available": bool(revenue_available and allocations),
+        "projected_revenue_inr": round(projected_revenue, 2) if revenue_available and allocations and not unassigned_kg else None,
+        "projected_margin_inr": round(projected_revenue - modeled_operating_cost, 2) if revenue_available and allocations and not unassigned_kg else None,
+        "financial_projection_available": bool(revenue_available and allocations and not unassigned_kg),
         "allocations": allocations,
         "vehicle_assignments": vehicle_assignments,
         "market_shortfalls": market_shortfalls,
