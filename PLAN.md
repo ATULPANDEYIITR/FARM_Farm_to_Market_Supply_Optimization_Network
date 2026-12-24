@@ -8,8 +8,13 @@ Deliver a local-first farm-to-market planning application that helps operators u
 
 - [x] Documented Python application starts without third-party Python packages.
 - [x] Responsive dashboard shows network health, supply, demand, recommended shipments, and optimization outcomes.
-- [x] Farms, markets, and transport lanes have validated, persistent data models.
+- [x] Advanced Planning workspace supports forecasts, inventory lots, fleet records, and perishable plan review.
+- [x] Farms, markets, transport lanes, inventory lots, and fleet vehicles have validated, persistent data models.
+- [x] Version-1 network data migrates to the version-2 schema without losing farm, market, or lane records.
 - [x] Deterministic capacitated minimum-cost-flow optimizer respects supply, demand, lane capacity, quality, and transit-time constraints.
+- [x] Perishable lot allocation enforces harvest age, shelf life, and estimated arrival quality.
+- [x] Fleet planning assigns vehicle trips under payload, distance, transit, refrigeration, and trip-availability limits and reports shortfalls.
+- [x] A transparent demand baseline and indicative margin projection are available with model caveats.
 - [x] API validates request sizes and content, returns JSON errors, and serves only allowlisted static assets.
 - [x] Server listens on loopback by default; remote binding requires explicit opt-in.
 - [x] Python tests cover validation, optimization, persistence, API behavior, and edge cases.
@@ -32,7 +37,8 @@ Deliver a local-first farm-to-market planning application that helps operators u
 4. **User interface** — completed. Responsive overview, network, optimizer, and data-management views implemented.
 5. **Native implementation** — completed. C++17 reference solver, CMake build, and CTest self-test implemented.
 6. **Quality and delivery** — completed locally. Tests, CI workflow, Docker packaging, and operating/security documentation added. Hosted CI remains subject to the current GitHub Actions run.
-7. **Advanced planning operations** — implemented in 1.1.0. Scenario comparisons, route eligibility explanations, market feasibility diagnostics, record update/delete lifecycle, and local audit history.
+7. **Advanced planning operations** — completed in 1.1.0. Scenario comparisons, route eligibility explanations, market feasibility diagnostics, record update/delete lifecycle, and local audit history.
+8. **FARM 2.0** — implemented. Schema v2, harvest lots, shelf-life-aware allocation, fleet feasibility, demand baseline, indicative margin calculation and Advanced Planning workspace.
 
 ## Engineering decisions
 
@@ -43,6 +49,8 @@ Deliver a local-first farm-to-market planning application that helps operators u
 - Persist operator edits in an ignored local data directory using atomic file replacement.
 - Do not expose an unauthenticated API on a public interface. Remote binding requires explicit opt-in and remains unsuitable for internet-facing production without authentication, TLS, and deployment hardening.
 - Preserve existing license state; no license file or license change was introduced.
+
+- [x] Clean-checkout CI workflow covers both Python versions, frontend syntax, C++17 tests, and Docker image build.
 
 ## Verification limitations
 
