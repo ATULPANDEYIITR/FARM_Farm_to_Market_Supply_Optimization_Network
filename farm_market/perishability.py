@@ -145,6 +145,7 @@ def optimize_perishable_network(
         lot = entry["lot"]
         lane = entry["lane"]
         market = entry["market"]
+        candidate = entry["candidate"]
         assigned_lots[lot["id"]] = assigned_lots.get(lot["id"], 0) + quantity
         market_allocations[market["id"]] += quantity
         allocations.append({
@@ -239,6 +240,17 @@ def optimize_perishable_network(
          "unfilled_kg": market["demand_kg"] - market_allocations[market_id]}
         for market_id, market in markets.items() if market_allocations[market_id] < market["demand_kg"]
     ]
+    fleet_shortfalls = [
+        {
+            "market_id": market_id,
+            "market_name": market["name"],
+            "planned_kg": market_allocations[market_id],
+            "vehicle_assigned_kg": vehicle_assigned_by_market.get(market_id, 0),
+            "fleet_unassigned_kg": market_allocations[market_id] - vehicle_assigned_by_market.get(market_id, 0),
+        }
+        for market_id, market in markets.items()
+        if market_allocations[market_id] > vehicle_assigned_by_market.get(market_id, 0)
+    ]
     lot_remaining = [
         {"lot_id": lot["id"], "farm_id": lot["farm_id"], "commodity": lot["commodity"],
          "available_kg": lot["quantity_kg"],
@@ -270,6 +282,7 @@ def optimize_perishable_network(
         "allocations": allocations,
         "vehicle_assignments": vehicle_assignments,
         "market_shortfalls": market_shortfalls,
+        "fleet_shortfalls": fleet_shortfalls,
         "lot_remaining": lot_remaining,
         "lot_route_diagnostics": diagnostics,
         "remaining_vehicle_trips": remaining_trips,
