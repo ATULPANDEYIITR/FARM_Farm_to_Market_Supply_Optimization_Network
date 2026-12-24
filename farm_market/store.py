@@ -106,12 +106,18 @@ class NetworkStore:
         unknown = set(patch) - _EDITABLE_FIELDS[collection]
         if unknown:
             raise ValidationError("Unsupported update fields: " + ", ".join(sorted(unknown)) + ".")
+        normalized_patch = dict(patch)
+        if collection == "vehicles":
+            if "storage_capability" in normalized_patch and "refrigerated" not in normalized_patch:
+                normalized_patch["refrigerated"] = normalized_patch["storage_capability"] in {"chilled", "frozen"}
+            elif "refrigerated" in normalized_patch and "storage_capability" not in normalized_patch:
+                normalized_patch["storage_capability"] = "chilled" if normalized_patch["refrigerated"] else "ambient"
         with self._lock:
             candidate = deepcopy(self._network)
             record = next((item for item in candidate[collection] if item["id"] == record_id), None)
             if record is None:
                 raise RecordNotFound(f"{collection.rstrip('s').capitalize()} '{record_id}' was not found.")
-            record.update(patch)
+            record.update(normalized_patch)
             validated = validate_network(candidate)
             updated = next(item for item in validated[collection] if item["id"] == record_id)
             self._write(validated)
