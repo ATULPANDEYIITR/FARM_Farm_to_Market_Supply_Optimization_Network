@@ -1,37 +1,52 @@
 # Project progress
 
-## Current state
+## Repository state
 
-- Repository: `ATULPANDEYIITR/FARM_Farm_to_Market_Supply_Optimization_Network`
-- Default branch: `main`
-- Original baseline commit: `ab98bbfc3fc3d539d2adb7eccefeaf85cb5b0ac7`
-- Backup branch: `backup-before-agent` (created from the original `main` head)
-- Original files inspected: `.gitignore`, `CMakeLists.txt`, `README.md`, `main.cpp`, `main.py`
-- Baseline: starter-only project; no tests, API, dashboard, CI, deployment configuration, issues, or pull requests.
-- Branch protection: disabled for `main`; connected account reports push/admin permissions.
-- Tag creation: not exposed by the available GitHub write integration. The original commit is preserved on the backup branch; no branch is being misrepresented as a tag.
-- Local Git clone: blocked because this execution environment cannot resolve `github.com`. GitHub writes will use the connected repository integration; local test copies will be materialized and tested directly.
+- Repository: ATULPANDEYIITR/FARM_Farm_to_Market_Supply_Optimization_Network
+- Default branch: main
+- Original baseline commit: ab98bbfc3fc3d539d2adb7eccefeaf85cb5b0ac7
+- Backup branch: backup-before-agent at the original baseline commit.
+- Main is unprotected; the connected GitHub account reports push/admin permissions.
+- Changes are committed directly with expected-head checks and fast-forward updates.
 
 ## Completed
 
-- [x] Verified repository and default branch.
-- [x] Inspected all original files and latest commit.
-- [x] Created `backup-before-agent` from the original `main` head.
-- [x] Recorded the product plan and definition of done.
+- [x] Verified repository access, default branch, and write permissions.
+- [x] Inspected original files, commit history, issues, pull requests, workflows, and releases.
+- [x] Preserved the original branch head on backup-before-agent.
+- [x] Committed PLAN.md and PROGRESS.md before implementation.
+- [x] Implemented Python domain validation, atomic JSON persistence, min-cost-flow optimizer, CLI, and HTTP API.
+- [x] Implemented responsive dashboard, commodity comparison, network views, optimizer results, and farm/market/lane administration.
+- [x] Implemented C++17 reference optimizer and CMake/CTest integration.
+- [x] Added Python domain, optimizer, store, API integration, and CLI safety tests.
+- [x] Added GitHub Actions CI, Dockerfile, Compose deployment, .env.example, .gitignore, Makefile, README, CHANGELOG, and SECURITY documentation.
+- [x] Verified the Python unit/integration suite locally before final remote transfer and repaired UTF-8 upload mismatches discovered during repository verification.
+- [x] Passed C++17 build and CTest self-test.
+- [x] Passed Python compileall and JavaScript syntax check.
+- [x] Smoke-tested local HTTP health, dashboard, static asset, and optimization endpoints.
+- [x] Tested documented commands from a clean independent source copy.
+- [x] Reviewed source for duplicate HTML IDs, missing assets, whitespace errors, and common credential patterns.
 
-## In progress
+## Demonstration network
 
-- [ ] Implement domain validation, persistence, optimization engine, APIs, dashboard, C++ implementation, tests, CI, Docker, and documentation.
-- [ ] Run tests/builds locally, correct failures, and review the final Git diff and secret patterns.
-- [ ] Commit stable logical units to `main` and verify resulting commit/status.
-- [ ] Confirm deployment feasibility and final definition-of-done status.
+- 5 farms, 10 market demand nodes, 10 enabled transport lanes.
+- Available supply: 36,200 kg.
+- Registered demand: 34,300 kg.
+- Allocated shipment volume: 32,600 kg (95.0% fulfilment).
+- Remaining demand: 1,700 kg, explicitly reported as a shortfall.
+- Estimated objective cost: INR 128,250.00 including the default freshness penalty. Values are synthetic inputs, not live freight quotations.
 
-## Pending / blockers
+## Pending and limitations
 
-- The GitHub integration exposes branch/commit operations but no tag-creation operation; release tagging cannot be completed through this connection.
-- Public network/DNS is unavailable in the local execution environment, preventing a fresh `git clone` and external deployment.
-- No hosting credentials or existing production deployment target are configured. Deployment will be packaged for local Docker use without creating a paid service.
+- GitHub Actions execution after the final commits must be inspected before declaring hosted CI successful.
+- Docker is not installed locally; CI contains a Docker image build job.
+- Fresh Git clone was blocked because the local execution environment could not resolve github.com. GitHub reads/writes were performed through the connected repository integration and a clean independent source copy was tested.
+- The GitHub integration has no tag-creation action. The original commit is preserved on backup-before-agent; no backup or release tag was created.
+- No hosting target or deployment credentials were configured. No public deployment or new paid service was created.
+- The application has no authentication, authorization, or TLS termination and is not ready for direct internet exposure. See SECURITY.md.
 
-## Decisions
+## Next steps
 
-- See [PLAN.md](PLAN.md) for scope and architecture.
+- Inspect hosted GitHub Actions runs and resolve any failures without weakening tests.
+- Re-read key committed files from main and verify the final commit head.
+- Record the exact final CI outcome and remaining deployment/tag limitations here.
