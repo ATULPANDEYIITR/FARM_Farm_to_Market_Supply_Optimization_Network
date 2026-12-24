@@ -56,13 +56,14 @@ class OptimizerTests(unittest.TestCase):
         result = optimize_network(network, freshness_penalty_inr_per_kg_hour=0)
         self.assertEqual(result["shipped_kg"], 5)
 
-    def test_capacity_and_disabled_lane_limits_are_respected(self):
+    def test_lane_capacity_and_disabled_lanes_are_respected(self):
         network = small_network()
         network["lanes"][0]["capacity_kg"] = 2
         network["lanes"][1]["enabled"] = False
         result = optimize_network(network, freshness_penalty_inr_per_kg_hour=0)
-        self.assertEqual(result["shipped_kg"], 7)
-        self.assertLessEqual(result["allocations"][0]["quantity_kg"], 5)
+        self.assertEqual(result["shipped_kg"], 5)
+        self.assertEqual(result["unfilled_demand_kg"], 5)
+        self.assertTrue(all(item["quantity_kg"] <= 5 for item in result["allocations"]))
 
     def test_invalid_freshness_penalty_is_rejected(self):
         for value in (-1, True, float("nan")):
