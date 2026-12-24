@@ -29,7 +29,7 @@ _EDITABLE_FIELDS = {
     "lots": {"farm_id", "commodity", "quantity_kg", "harvested_at", "shelf_life_hours", "quality_score",
              "quality_decay_points_per_day", "required_storage", "procurement_cost_inr_per_kg"},
     "vehicles": {"name", "capacity_kg", "cost_per_km_inr", "fixed_cost_per_trip_inr", "available_trips",
-                 "max_distance_km", "max_transit_hours", "refrigerated", "enabled"},
+                 "max_distance_km", "max_transit_hours", "refrigerated", "storage_capability", "enabled"},
 }
 
 
