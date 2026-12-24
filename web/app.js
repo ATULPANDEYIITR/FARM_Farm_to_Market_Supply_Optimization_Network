@@ -382,7 +382,7 @@ function renderAdvanced() {
     main.append(element("span", "entity-avatar", vehicle.refrigerated ? "RF" : "VH"));
     const info = element("div");
     info.append(element("strong", "", vehicle.name),
-      element("small", "", vehicle.refrigerated ? "Refrigerated · " + vehicle.id : "Ambient · " + vehicle.id));
+      element("small", "", formatCommodity(vehicle.storage_capability) + " storage · " + vehicle.id));
     main.append(info);
     const value = element("div", "entity-value");
     value.append(element("strong", "", formatKg(vehicle.capacity_kg)),
