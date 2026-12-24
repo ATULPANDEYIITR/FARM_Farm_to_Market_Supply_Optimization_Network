@@ -375,6 +375,28 @@ function renderOptimizer() {
   const list = element("ul", "assumption-list"); result.assumptions.forEach(item => list.append(element("li", "", item))); assumptions.append(list); target.append(assumptions);
 }
 function renderAll() { renderOverview(); renderNetwork(); renderOptimizer(); }
+async function downloadPlanCsv() {
+  const penalty = Number($("#freshness-penalty").value || 0);
+  const query = new URLSearchParams({ freshness_penalty_inr_per_kg_hour: String(penalty) });
+  try {
+    const response = await fetch("/api/exports/plan.csv?" + query.toString());
+    if (!response.ok) {
+      let message = "CSV export failed.";
+      try { message = (await response.json()).error || message; } catch (_) { /* keep fallback */ }
+      throw new Error(message);
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "farm-shipment-plan.csv";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Shipment plan exported using the current freshness penalty.");
+  } catch (error) { toast(error.message || "CSV export failed.", true); }
+}
 function renderScenarios(payload) {
   const target = $("#scenario-results");
   target.replaceChildren();
@@ -465,7 +487,8 @@ function wireEvents() {
   $$("[data-view-link]").forEach(button => button.addEventListener("click", () => setView(button.dataset.viewLink)));
   $("#view-optimizer").addEventListener("click", event => {
     if (event.target.closest('[data-action="run-optimizer"]')) { setView("optimizer"); runOptimization(); return; }
-    if (event.target.closest('[data-action="run-scenarios"]')) { setView("optimizer"); runScenarios(); }
+    if (event.target.closest('[data-action="run-scenarios"]')) { setView("optimizer"); runScenarios(); return; }
+    if (event.target.closest('[data-action="export-plan"]')) { downloadPlanCsv(); }
   });
   $("#view-network").addEventListener("click", event => {
     const button = event.target.closest("[data-record-action]");
