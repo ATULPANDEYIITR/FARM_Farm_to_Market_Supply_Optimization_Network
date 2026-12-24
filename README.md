@@ -10,7 +10,10 @@ FARM is a local-first operations workspace for coordinating farm supply, market 
 - **Farm and market registry:** Create farm supply and market demand records with quality and transit constraints.
 - **Transport corridors:** Connect origins to destinations with capacity, estimated cost per kilogram, transit time, and enabled/paused state.
 - **Shipment optimization:** Allocate integer kilograms to minimize transport cost plus a configurable freshness penalty while respecting supply, demand, lane capacity, commodity match, farm quality, and market transit limits.
-- **Shortfall reporting:** Inspect unfilled demand and unused farm supply after optimization.
+- **Shortfall and feasibility reporting:** Inspect unfilled demand, unused farm supply, market-level bottlenecks, and route eligibility explanations.
+- **Scenario sensitivity:** Compare up to eight freshness-penalty scenarios against one fixed network snapshot, including shipped volume, transport cost, fulfilment, transit time, and route changes.
+- **Full record lifecycle:** Update and delete farms, markets, and transport lanes with referential-integrity checks. Farms and markets cannot be deleted while transport lanes still reference them.
+- **Local audit history:** Record create, update, delete, and reset events in a restricted-permission JSONL file without copying full record payloads into the audit trail.
 - **Local persistence:** Save edits in an operator-controlled JSON workspace using atomic replacement. Restore the demonstration dataset at any time.
 - **Native reference:** Build a standalone C++17 minimum-cost-flow example with CMake and CTest.
 - **No runtime package installs:** The Python service uses only the Python standard library. The dashboard uses plain HTML, CSS, and JavaScript.
@@ -94,22 +97,30 @@ transport cost + (transit hours × freshness penalty)
 
 A lane is eligible only when it is enabled, has positive capacity, connects the same commodity, meets the market minimum quality score, and stays within the market's maximum transit time. Farm supply, lane capacity, and market demand are hard upper bounds. The default freshness penalty is INR 0.02 per kg-hour and can be changed in the Optimizer view or API.
 
-The engine maximizes feasible demand fulfilment, then minimizes the objective cost for that flow. Partial results are valid outcomes and include market shortfalls. Costs are estimates based on local assumptions, not carrier quotations. Vehicle routing, multi-stop loading, fleet assignment, perishability decay curves, price discovery, and dispatch execution are outside the current model.
+The engine maximizes feasible demand fulfilment, then minimizes the objective cost for that flow. Partial results are valid outcomes and include market shortfalls. Each result also includes lane eligibility reasons, market-level feasibility explanations, commodity cost summaries, and a machine-readable description of the optimization objective. Costs are estimates based on local assumptions, not carrier quotations. Vehicle routing, multi-stop loading, fleet assignment, perishability decay curves, price discovery, and dispatch execution are outside the current model.
 
 ## API reference
 
-All API endpoints are same-origin JSON endpoints.
+All API endpoints are same-origin JSON endpoints. Record mutations generate local audit events. If the data change succeeds but the audit file cannot be written, the API returns the successful result with an explicit audit warning.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | /api/health | Service health and application version. |
 | GET | /api/dashboard | Aggregate KPIs and commodity summaries. |
 | GET | /api/network | Current farms, markets, and lanes. |
+| GET | /api/audit?limit=50 | Most recent local create, update, delete, and reset events (limit 1–200). |
 | POST | /api/optimize | Generate a shipment plan. Optional JSON contains freshness_penalty_inr_per_kg_hour. |
+| POST | /api/scenarios | Compare 2–8 unique freshness_penalties against one network snapshot. |
 | POST | /api/farms | Add a farm record. |
 | POST | /api/markets | Add a market record. |
 | POST | /api/lanes | Add a transport lane. |
 | POST | /api/reset | Restore demo records; request body must be an empty object. |
+| PATCH | /api/farms/{id} | Update editable farm fields; IDs cannot be changed. |
+| PATCH | /api/markets/{id} | Update editable market fields; IDs cannot be changed. |
+| PATCH | /api/lanes/{id} | Update editable transport lane fields. |
+| DELETE | /api/farms/{id} | Delete an unreferenced farm. Referenced farms return HTTP 409. |
+| DELETE | /api/markets/{id} | Delete an unreferenced market. Referenced markets return HTTP 409. |
+| DELETE | /api/lanes/{id} | Delete a transport lane.
 
 Mutation requests require Content-Type: application/json. Bodies are limited to 256 KB. Validation failures return HTTP 400 with a JSON error. Unsupported routes return 404, and unsupported methods return 405. The server does not enable cross-origin access.
 
@@ -119,7 +130,9 @@ Mutation requests require Content-Type: application/json. Bodies are limited to 
 main.py                         CLI entry point and local server startup
 farm_market/
   domain.py                     canonical validation and normalization
-  optimizer.py                  min-cost-flow shipment allocator
+  optimizer.py                  min-cost-flow allocator and constraint diagnostics
+  scenarios.py                  freshness sensitivity comparison
+  audit.py                      append-only local JSONL event history
   store.py                      thread-safe atomic JSON persistence
   server.py                     HTTP API, safe static serving, response headers
   data/demo_network.json        synthetic starter network
