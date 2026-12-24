@@ -11,7 +11,8 @@
 <button class="nav-item is-active" data-view="overview" aria-current="page"><span class="nav-icon">▦</span>Overview</button>
 <button class="nav-item" data-view="network"><span class="nav-icon">⌘</span>Network</button>
 <button class="nav-item" data-view="optimizer"><span class="nav-icon">↗</span>Optimizer<span class="nav-tag">FLOW</span></button>
-<button class="nav-item" data-view="data"><span class="nav-icon">▤</span>Data workspace</button></nav>
+<button class="nav-item" data-view="data"><span class="nav-icon">▤</span>Data workspace</button>
+<button class="nav-item" data-view="advanced"><span class="nav-icon">◈</span>Advanced planning<span class="nav-tag">2.0</span></button></nav>
 <div class="sidebar-grow"></div><div class="connection-card"><span class="connection-dot"></span><div><strong>Local workspace</strong><small id="sidebar-status-text">Connecting to engine…</small></div></div>
 <div class="sidebar-footer"><span class="footer-monogram">F</span><div><strong>FARM Operations</strong><small>Planning console · v1.0</small></div></div></aside>
 <main class="main-area"><header class="topbar"><div class="topbar-left"><button class="mobile-menu" id="mobile-menu" aria-label="Toggle navigation">☰</button><div class="breadcrumbs"><span>Workspace</span><b>/</b><strong id="current-section">Overview</strong></div></div>
@@ -51,10 +52,60 @@
 <div class="form-row"><label>Available quantity (kg)<input name="available_kg" type="number" min="0" max="1000000000" step="1" required value="1000"></label><label>Quality score<input name="quality_score" type="number" min="0" max="100" step="1" required value="90"></label></div><button class="button button-primary" type="submit">Add farm partner</button></form></article>
 <article class="panel form-panel"><div class="panel-kicker">NEW DEMAND NODE</div><h2>Add a market</h2><p>Capture demand volume and delivery standards required by the buyer.</p><form id="add-market-form">
 <label>Market name<input name="name" maxlength="80" required placeholder="e.g. Central Produce Market"></label><label>Region<input name="region" maxlength="80" required placeholder="City, state"></label><label>Commodity<input name="commodity" maxlength="40" required placeholder="wheat"></label>
-<div class="form-row"><label>Demand (kg)<input name="demand_kg" type="number" min="0" max="1000000000" step="1" required value="800"></label><label>Minimum quality<input name="min_quality_score" type="number" min="0" max="100" step="1" required value="85"></label></div><label>Maximum transit (hours)<input name="max_transit_hours" type="number" min="0" max="720" step="1" required value="24"></label><button class="button button-primary" type="submit">Add market node</button></form></article>
+<div class="form-row"><label>Demand (kg)<input name="demand_kg" type="number" min="0" max="1000000000" step="1" required value="800"></label><label>Minimum quality<input name="min_quality_score" type="number" min="0" max="100" step="1" required value="85"></label></div><div class="form-row"><label>Maximum transit (hours)<input name="max_transit_hours" type="number" min="0" max="720" step="1" required value="24"></label><label>Expected sale price (₹ / kg)<input name="expected_sale_price_inr_per_kg" type="number" min="0" max="1000000" step="0.01" required value="0"></label></div><button class="button button-primary" type="submit">Add market node</button></form></article>
 <article class="panel form-panel form-panel-wide"><div class="panel-kicker">NEW LOGISTICS LINK</div><h2>Connect a farm to a market</h2><p>Create a transport lane with an indicative cost, capacity and expected transit time.</p><form id="add-lane-form" class="lane-form">
 <label>Farm origin<select name="farm_id" id="lane-farm-select" required><option value="">Loading farms…</option></select></label><label>Market destination<select name="market_id" id="lane-market-select" required><option value="">Loading markets…</option></select></label>
-<label>Cost (₹ / kg)<input name="cost_inr_per_kg" type="number" min="0" max="1000000" step="0.01" required value="2.5"></label><label>Capacity (kg)<input name="capacity_kg" type="number" min="0" max="1000000000" step="1" required value="1000"></label><label>Transit (hours)<input name="transit_hours" type="number" min="0" max="720" step="1" required value="6"></label><button class="button button-primary" type="submit">Add transport lane</button></form></article></div>
-<div class="data-note"><strong>Data integrity</strong><span>IDs are generated automatically. The server validates references, quantities, costs and duplicate records before saving. Use restore demo data to reset the local workspace.</span></div></section>
+<label>Cost (₹ / kg)<input name="cost_inr_per_kg" type="number" min="0" max="1000000" step="0.01" required value="2.5"></label><label>Capacity (kg)<input name="capacity_kg" type="number" min="0" max="1000000000" step="1" required value="1000"></label><label>Transit (hours)<input name="transit_hours" type="number" min="0" max="720" step="1" required value="6"></label><label>Distance (km)<input name="distance_km" type="number" min="0" max="10000" step="0.1" required value="100"></label><button class="button button-primary" type="submit">Add transport lane</button></form></article></div>
+<div class="data-note"><strong>Data integrity</strong><span>IDs are generated automatically. The server validates references, quantities, costs and duplicate records before saving. Use restore demo data to reset the local workspace.</span></div>
+<section class="view" id="view-advanced" aria-labelledby="advanced-title">
+  <div class="page-heading compact-heading">
+    <div><div class="eyebrow">TIME-PHASED OPERATIONS <span></span></div><h1 id="advanced-title">Advanced <em>planning.</em></h1><p class="page-subtitle">Forecast demand, manage harvest lots, enforce shelf-life limits and review available fleet capacity before dispatch planning.</p></div>
+    <div class="heading-actions"><span class="date-chip">FARM 2.0 · LOCAL MODEL</span><button class="button button-primary" data-action="run-perishable">Run perishable plan</button></div>
+  </div>
+  <div class="result-kpis" id="advanced-kpis"><div class="result-kpi"><span>Traceable inventory</span><strong>—</strong></div><div class="result-kpi"><span>Expired stock</span><strong>—</strong></div><div class="result-kpi"><span>Refrigerated vehicles</span><strong>—</strong></div><div class="result-kpi"><span>Available trip capacity</span><strong>—</strong></div></div>
+  <div class="advanced-grid">
+    <article class="panel form-panel forecast-panel">
+      <div class="panel-kicker">DEMAND INTELLIGENCE</div><h2>Time-phased demand baseline</h2><p>Paste evenly spaced historical observations. The baseline uses a weighted recent level and damped linear trend.</p>
+      <form id="forecast-form">
+        <label>Historical observations (JSON)<textarea id="forecast-observations" name="observations" rows="6" required>{"observations":[{"period":"2026-08","demand_kg":2100},{"period":"2026-09","demand_kg":2250},{"period":"2026-10","demand_kg":2400},{"period":"2026-11","demand_kg":2550},{"period":"2026-12","demand_kg":2700}]}</textarea></label>
+        <div class="form-row"><label>Forecast periods<input name="horizon_periods" type="number" min="1" max="12" value="3" required></label><label>History window<input name="window" type="number" min="2" max="24" value="6" required></label></div>
+        <button class="button button-primary" type="submit">Generate demand baseline</button>
+      </form>
+      <div id="forecast-results" class="advanced-results"><div class="empty-state">Forecasts appear here after analysis.</div></div>
+    </article>
+    <article class="panel form-panel lot-panel">
+      <div class="panel-kicker">HARVEST TRACEABILITY</div><h2>Register an inventory lot</h2><p>Capture harvest time, shelf life, quality decay, storage requirement and procurement cost.</p>
+      <form id="add-lot-form">
+        <label>Farm origin<select name="farm_id" id="lot-farm-select" required><option value="">Loading farms…</option></select></label>
+        <div class="form-row"><label>Quantity (kg)<input name="quantity_kg" type="number" min="0" max="1000000000" step="1" value="500" required></label><label>Harvested at<input name="harvested_at" id="lot-harvested-at" type="datetime-local" required></label></div>
+        <div class="form-row"><label>Shelf life (hours)<input name="shelf_life_hours" type="number" min="1" max="8760" step="1" value="120" required></label><label>Initial quality<input name="quality_score" type="number" min="0" max="100" step="1" value="90" required></label></div>
+        <div class="form-row"><label>Quality decay (points/day)<input name="quality_decay_points_per_day" type="number" min="0" max="100" step="0.1" value="1" required></label><label>Storage<select name="required_storage"><option value="ambient">Ambient</option><option value="chilled">Chilled</option><option value="frozen">Frozen</option></select></label></div>
+        <label>Procurement cost (₹ / kg)<input name="procurement_cost_inr_per_kg" type="number" min="0" max="1000000" step="0.01" value="0" required></label>
+        <button class="button button-primary" type="submit">Add traceable lot</button>
+      </form>
+    </article>
+    <article class="panel fleet-panel">
+      <div class="panel-heading"><div><div class="panel-kicker">FLEET CAPACITY</div><h2>Available vehicles</h2><p>Capacity, storage capability and remaining trips.</p></div><span class="count-chip" id="vehicle-total">0 vehicles</span></div>
+      <div id="vehicle-list" class="entity-list"></div>
+      <form id="add-vehicle-form" class="compact-form">
+        <div class="panel-kicker">REGISTER VEHICLE</div>
+        <label>Vehicle name<input name="name" maxlength="80" required placeholder="Regional reefer truck"></label>
+        <div class="form-row"><label>Capacity (kg)<input name="capacity_kg" type="number" min="1" max="1000000000" value="1500" required></label><label>Available trips<input name="available_trips" type="number" min="0" max="100000" value="10" required></label></div>
+        <div class="form-row"><label>Cost (₹ / km)<input name="cost_per_km_inr" type="number" min="0" step="0.01" value="18" required></label><label>Fixed trip cost (₹)<input name="fixed_cost_per_trip_inr" type="number" min="0" step="0.01" value="250" required></label></div>
+        <div class="form-row"><label>Max distance (km)<input name="max_distance_km" type="number" min="0" max="10000" step="0.1" value="400" required></label><label>Max transit (h)<input name="max_transit_hours" type="number" min="0" max="720" value="24" required></label></div>
+        <label class="inline-check"><input name="refrigerated" type="checkbox"> Refrigerated vehicle</label>
+        <button class="button button-secondary" type="submit">Add vehicle</button>
+      </form>
+    </article>
+    <article class="panel lots-panel">
+      <div class="panel-heading"><div><div class="panel-kicker">INVENTORY AGEING</div><h2>Traceable inventory lots</h2><p>Remaining shelf life is calculated against the current operating time.</p></div><span class="count-chip" id="lot-total">0 lots</span></div>
+      <div id="lot-list" class="entity-list"></div>
+    </article>
+  </div>
+  <div id="perishable-results" class="perishable-results">
+    <div class="panel empty-results"><div class="loader-mark">F</div><h2>Perishable plan not run</h2><p>Run the perishable plan to allocate harvest lots, estimate vehicle trips and calculate indicative financial margin where sale-price assumptions exist.</p></div>
+  </div>
+  <p class="page-disclaimer">Forecasts are statistical planning baselines, not calibrated seasonal forecasts. Fleet assignment is an earliest-expiry-first heuristic, not a globally optimal vehicle-routing solution. All harvest, sale-price, vehicle and cost data are operator assumptions.</p>
+</section>
 </div><footer class="app-footer"><span>FARM NETWORK <b>•</b> LOCAL-FIRST PLANNING</span><span>Built for more resilient farm-to-market operations</span></footer></main></div>
 <dialog class="edit-dialog" id="edit-dialog"><form id="edit-form" class="edit-dialog-card"><div class="edit-dialog-heading"><div><div class="panel-kicker">NETWORK RECORD</div><h2 id="edit-dialog-title">Edit record</h2></div><button type="button" class="icon-button" id="edit-close" aria-label="Close editor">×</button></div><div id="edit-fields" class="edit-fields"></div><div class="edit-dialog-actions"><button type="button" class="button button-secondary" id="edit-cancel">Cancel</button><button type="submit" class="button button-primary">Save changes</button></div></form></dialog><div class="toast-region" id="toast-region" role="status" aria-live="polite"></div></body></html>
