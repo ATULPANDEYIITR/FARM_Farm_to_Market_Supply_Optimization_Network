@@ -126,5 +126,21 @@ class StoreTests(unittest.TestCase):
             with self.assertRaises(RecordConflict):
                 store.remove("farms", "farm-agra-wheat")
 
+
+    def test_existing_v1_workspace_is_persisted_as_v2_on_load(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data_file = Path(directory) / "network.json"
+            legacy = json.loads(SEED.read_text(encoding="utf-8"))
+            legacy["schema_version"] = 1
+            legacy.pop("lots", None)
+            legacy.pop("vehicles", None)
+            data_file.write_text(json.dumps(legacy), encoding="utf-8")
+            store = NetworkStore(data_file, SEED)
+            persisted = json.loads(data_file.read_text(encoding="utf-8"))
+            self.assertEqual(store.get()["schema_version"], 2)
+            self.assertEqual(persisted["schema_version"], 2)
+            self.assertEqual(persisted["lots"], [])
+            self.assertEqual(persisted["vehicles"], [])
+
 if __name__ == "__main__":
     unittest.main()
