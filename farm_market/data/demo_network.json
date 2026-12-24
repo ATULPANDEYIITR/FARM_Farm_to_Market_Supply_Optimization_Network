@@ -329,7 +329,8 @@
       "max_distance_km": 700,
       "max_transit_hours": 36,
       "refrigerated": true,
-      "enabled": true
+      "enabled": true,
+      "storage_capability": "chilled"
     },
     {
       "id": "vehicle-chilled-02",
@@ -341,7 +342,8 @@
       "max_distance_km": 350,
       "max_transit_hours": 18,
       "refrigerated": true,
-      "enabled": true
+      "enabled": true,
+      "storage_capability": "chilled"
     },
     {
       "id": "vehicle-ambient-01",
@@ -353,7 +355,8 @@
       "max_distance_km": 800,
       "max_transit_hours": 48,
       "refrigerated": false,
-      "enabled": true
+      "enabled": true,
+      "storage_capability": "ambient"
     },
     {
       "id": "vehicle-ambient-02",
@@ -365,6 +368,20 @@
       "max_distance_km": 450,
       "max_transit_hours": 24,
       "refrigerated": false,
+      "enabled": true,
+      "storage_capability": "ambient"
+    },
+    {
+      "id": "vehicle-frozen-01",
+      "name": "Frozen Carrier 01",
+      "capacity_kg": 1000,
+      "cost_per_km_inr": 25,
+      "fixed_cost_per_trip_inr": 400,
+      "available_trips": 10,
+      "max_distance_km": 500,
+      "max_transit_hours": 24,
+      "refrigerated": true,
+      "storage_capability": "frozen",
       "enabled": true
     }
   ]
