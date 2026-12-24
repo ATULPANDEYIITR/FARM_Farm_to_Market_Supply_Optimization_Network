@@ -79,6 +79,8 @@ def optimize_perishable_network(
                 reasons.append("Remaining shelf life is shorter than transit time.")
             if farm["quality_score"] < market["min_quality_score"]:
                 reasons.append("Farm quality is below market minimum.")
+            if lane["transit_hours"] > market["max_transit_hours"]:
+                reasons.append("Lane transit time exceeds the market maximum.")
             matching_vehicles = [
                 vehicle for vehicle in vehicles
                 if vehicle["max_transit_hours"] >= lane["transit_hours"]
