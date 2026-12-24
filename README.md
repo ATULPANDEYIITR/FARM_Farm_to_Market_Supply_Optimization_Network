@@ -58,6 +58,7 @@ The first run creates the local data file at var/network.json from the bundled d
 ~~~bash
 python3 main.py check
 python3 main.py optimize
+python3 main.py perishable-optimize --planning-at 2026-12-24T06:00:00Z
 python3 main.py reset
 python3 main.py serve
 python3 main.py --version
