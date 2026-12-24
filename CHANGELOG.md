@@ -6,7 +6,7 @@ All notable project changes are recorded here.
 
 ### Added
 
-- Scenario sensitivity analysis across multiple freshness-penalty assumptions using one consistent network snapshot.
+- Scenario sensitivity analysis across multiple freshness-penalty assumptions using one consistent network snapshot, demonstrated by an alternate faster tomato corridor.
 - Route eligibility diagnostics identifying disabled lanes, zero capacity, commodity mismatches, quality failures, transit violations, and unavailable supply or demand.
 - Market feasibility explanations, commodity-level cost summaries, and optimizer objective transparency.
 - Full update/delete lifecycle for farms, markets, and transport lanes with referential-integrity protection.
