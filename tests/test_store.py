@@ -44,8 +44,8 @@ class StoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             data_file = Path(directory) / "network.json"
             store = NetworkStore(data_file, SEED)
-            updated = store.update("farms", "farm-agra-wheat", {"available_kg": 11500, "quality_score": 95})
-            self.assertEqual(updated["available_kg"], 11500)
+            updated = store.update("farms", "farm-agra-wheat", {"available_kg": 13000, "quality_score": 95})
+            self.assertEqual(updated["available_kg"], 13000)
             reloaded = NetworkStore(data_file, SEED)
             farm = next(item for item in reloaded.get()["farms"] if item["id"] == "farm-agra-wheat")
             self.assertEqual(farm["quality_score"], 95)
