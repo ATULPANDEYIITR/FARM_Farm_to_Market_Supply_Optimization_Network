@@ -14,7 +14,7 @@ Deliver a local-first farm-to-market planning application that helps operators u
 - [x] Server listens on loopback by default; remote binding requires explicit opt-in.
 - [x] Python tests cover validation, optimization, persistence, API behavior, and edge cases.
 - [x] C++17 reference optimizer builds with CMake and a CTest self-test.
-- [x] CI checks Python, JavaScript, C++17, and Docker image build.
+- [ ] Hosted CI is green for Python, JavaScript, C++17, and Docker image build.
 - [x] Docker uses a non-root user, read-only root filesystem, loopback-only host publishing, and persistent data.
 - [x] README, CHANGELOG, .env.example, .gitignore, PLAN, PROGRESS, and SECURITY document usage and deployment boundaries.
 - [x] Clean independent source-copy verification follows documented setup/build/test commands.
