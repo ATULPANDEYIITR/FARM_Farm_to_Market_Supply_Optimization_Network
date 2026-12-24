@@ -16,6 +16,8 @@ All notable project changes are recorded here.
 - Indicative financial projection for procurement, line-haul, fleet operating cost, sale revenue and margin when market price assumptions are complete.
 - Advanced Planning dashboard view for forecasts, inventory-lot management, fleet registration and perishable shipment results.
 - Planning summary endpoint for lot ageing, expiry and available fleet capacity.
+- CLI command for fleet-aware perishable planning and expanded v2 readiness checks.
+- Explicit ambient/chilled/frozen vehicle storage capability and frozen-lot compatibility checks.
 - Automated tests for schema migration, lot integrity, forecast validation, perishability, vehicle compatibility and advanced UI controls.
 
 ### Changed
