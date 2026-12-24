@@ -151,7 +151,7 @@ def validate_network(payload: Any) -> dict[str, Any]:
             "cost_inr_per_kg": _number(item.get("cost_inr_per_kg"), "Lane cost_inr_per_kg"),
             "capacity_kg": _integer(item.get("capacity_kg"), "Lane capacity_kg"),
             "transit_hours": transit_hours,
-            "distance_km": _number(item.get("distance_km", transit_hours * 40), "Lane distance_km", maximum=10_000),
+            "distance_km": _number(item.get("distance_km", min(transit_hours * 40, 10_000)), "Lane distance_km", maximum=10_000),
             "enabled": enabled,
         })
 
@@ -172,7 +172,7 @@ def validate_network(payload: Any) -> dict[str, Any]:
         if commodity != farm["commodity"]:
             raise ValidationError(f"Inventory lot {lot_id} commodity does not match its farm.")
         required_storage = item.get("required_storage", "ambient")
-        if required_storage not in {"ambient", "chilled", "frozen"}:
+        if not isinstance(required_storage, str) or required_storage not in {"ambient", "chilled", "frozen"}:
             raise ValidationError("Lot required_storage must be ambient, chilled, or frozen.")
         lot = {
             "id": lot_id,
