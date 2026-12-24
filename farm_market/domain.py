@@ -198,10 +198,18 @@ def validate_network(payload: Any) -> dict[str, Any]:
         vehicle_id = _identifier(item.get("id"))
         if vehicle_id in vehicle_ids:
             raise ValidationError(f"Duplicate vehicle id: {vehicle_id}.")
-        refrigerated = item.get("refrigerated", False)
+        legacy_refrigerated = item.get("refrigerated", False)
         enabled = item.get("enabled", True)
-        if not isinstance(refrigerated, bool) or not isinstance(enabled, bool):
+        storage_capability = item.get("storage_capability")
+        if not isinstance(legacy_refrigerated, bool) or not isinstance(enabled, bool):
             raise ValidationError("Vehicle refrigerated and enabled fields must be true or false.")
+        if storage_capability is None:
+            storage_capability = "chilled" if legacy_refrigerated else "ambient"
+        if not isinstance(storage_capability, str) or storage_capability not in {"ambient", "chilled", "frozen"}:
+            raise ValidationError("Vehicle storage_capability must be ambient, chilled, or frozen.")
+        refrigerated = storage_capability in {"chilled", "frozen"}
+        if "refrigerated" in item and legacy_refrigerated != refrigerated:
+            raise ValidationError("Vehicle refrigerated flag conflicts with storage_capability.")
         vehicle_ids.add(vehicle_id)
         vehicles.append({
             "id": vehicle_id,
@@ -213,6 +221,7 @@ def validate_network(payload: Any) -> dict[str, Any]:
             "max_distance_km": _number(item.get("max_distance_km", 10_000), "Vehicle max_distance_km", maximum=10_000),
             "max_transit_hours": _integer(item.get("max_transit_hours", 720), "Vehicle max_transit_hours", maximum=720),
             "refrigerated": refrigerated,
+            "storage_capability": storage_capability,
             "enabled": enabled,
         })
 
