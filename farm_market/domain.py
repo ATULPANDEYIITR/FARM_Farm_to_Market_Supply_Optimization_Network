@@ -17,7 +17,7 @@ _MAX_LANES = 2_000
 
 
 def _text(value: Any, field: str, *, maximum: int = 80) -> str:
-    if not instance(value, str):
+    if not isinstance(value, str):
         raise ValidationError(f"{field} must be text.")
     result = value.strip()
     if not result or len(result) > maximum:
@@ -35,7 +35,7 @@ def _identifier(value: Any, field: str = "id") -> str:
 
 
 def _integer(value: Any, field: str, *, minimum: int = 0, maximum: int = 1_000_000_000) -> int:
-    if isinstance(value, bool) or not isinstance(value, int):
+    if isinstance(value, bool) or not instance(value, int):
         raise ValidationError(f"{field} must be a whole number.")
     if value < minimum or value > maximum:
         raise ValidationError(f"{field} must be between {minimum:,} and {maximum:,}.")
@@ -73,7 +73,7 @@ def validate_network(payload: Any) -> dict[str, Any]:
     lane_ids: set[str] = set()
 
     for item in farms_raw:
-        if not instance(item, dict):
+        if not istance(item, dict):
             raise ValidationError("Each farm must be an object.")
         farm = {
             "id": _identifier(item.get("id")),
@@ -89,39 +89,45 @@ def validate_network(payload: Any) -> dict[str, Any]:
         farms.append(farm)
 
     for item in markets_raw:
-        if not instance(item, dict):
-            raise ValidationError"‚‘XXÚX\šÙ]]\İ™H[ˆØš™XİˆŠBˆX\šÙ]HÂˆšYˆÚY[YšY\Š][K™Ù]
-šYŠKˆ›˜[YHˆİ^
-][K™Ù]
-›˜[YHŠK“X\šÙ]˜[YHŠKˆœ™YÚ[Ûˆˆİ^
-][K™Ù]
-œ™YÚ[ÛˆŠK“X\šÙ]™YÚ[ÛˆŠKˆ˜ÛÛ[[Ù]Hˆİ^
-][K™Ù]
-˜ÛÛ[[Ù]HŠK“X\šÙ]ÛÛ[[Ù]H‹X^[][OM
-K›İÙ\Š
-Kˆ™[X[™ÚÙÈˆÚ[YÙ\Š][K™Ù]
-™[X[™ÚÙÈŠK“X\šÙ][X[™ÚÙÈŠKˆ›Z[—Ü]X[]WÜØÛÜ™HˆÚ[YÙ\Š][K™Ù]
-›Z[—Ü]X[]WÜØÛÜ™H‹
-K“X\šÙ]Z[—Ü]X[]WÜØÛÜ™H‹X^[][OLL
-Kˆ›X^İ˜[œÚ]Úİ\œÈˆÚ[YÙ\Š][K™Ù]
-›X^İ˜[œÚ]Úİ\œÈ‹ÌŒ
-K“X\šÙ]X^İ˜[œÚ]Úİ\œÈ‹X^[][OMÌŒ
-KˆBˆYˆX\šÙ]ÈšY—H[ˆX\šÙ]ÚYÎ‚ˆ˜Z\ÙH˜[Y][Û‘\œ›ÜŠˆ‘\XØ]HX\šÙ]YˆÛX\šÙ]ÉÚY	×_KˆŠBˆX\šÙ]ÚYË˜Y
-X\šÙ]ÈšY—JBˆX\šÙ]Ë˜\[™
-X\šÙ]
-B‚ˆ›Üˆ][H[ˆ[™\×Ü˜]Î‚ˆYˆ›İ[œİ[˜ÙJ][KXİ
-N‚ˆ˜Z\ÙH˜[Y][Û‘\œ›ÜŠ‘XXÚ˜[œÜÜ[™H]\İ™H[ˆØš™XİˆŠBˆ[™WÚYHÚY[YšY\Š][K™Ù]
-šYŠJBˆ˜\›WÚYHÚY[YšY\Š][K™Ù]
-™˜\›WÚYŠK™˜\›WÚYŠBˆX\šÙ]ÚYHÚY[YšY\Š][K™Ù]
-›X\šÙ]ÚYŠK›X\šÙ]ÚYŠBˆ[˜X›YH][K™Ù]
-™[˜X›Y‹YJBˆYˆ›İ[œİ[˜ÙJ[˜X›Y›ÛÛ
-N‚ˆ˜Z\ÙH˜[Y][Û‘\œ›ÜŠ“[™H[˜X›Y]\İ™HYHÜˆ˜[ÙKˆŠBˆYˆ[™WÚY[ˆ[™WÚYÎ‚ˆ˜Z\ÙH˜[Y][Û‘\œ›ÜŠˆ‘\XØ]H[™HYˆÛ[™WÚYKˆŠBˆYˆ˜\›WÚY›İ[ˆ˜\›WÚYÎ‚ˆ˜Z\ÙH˜[Y][Û‘\œ›ÜŠˆ“[™HÛ[™WÚYH™Y™\™[˜Ù\È[ˆ[šÛ›İÛˆ˜\›KˆŠBˆYˆX\šÙ]ÚY›İ[ˆX\šÙ]ÚYÎ‚ˆ˜Z\ÙH˜[Y][Û‘\œ›ÜŠˆ“[™HÛ[™WÚYH™Y™\™[˜Ù\È[ˆ[šÛ›İÛˆX\šÙ]ˆŠBˆ[™WÚYË˜Y
-[™WÚY
-Bˆ[™\Ë˜\[™
-ÂˆšYˆ[™WÚYˆ™˜\›WÚYˆ˜\›WÚYˆ›X\šÙ]ÚYˆX\šÙ]ÚYˆ˜ÛÜİÚ[œ—Ü\—ÚÙÈˆÛ[X™\Š][K™Ù]
-˜ÛÜİÚ[œ—Ü\—ÚÙÈŠK“[™HÛÜİÚ[œ—Ü\—ÚÙÈŠKˆ˜Ø\XÚ]WÚÙÈˆÚ[YÙ\Š][K™Ù]
-˜Ø\XÚ]WÚÙÈŠK“[™HØ\XÚ]WÚÙÈŠKˆ˜[œÚ]Úİ\œÈˆÚ[YÙ\Š][K™Ù]
-­ransit_hours"), "Lane transit_hours", maximum=720),
+        if not istance(item, dict):
+            raise ValidationError("Each market must be an object.")
+        market = {
+            "id": _identifier(item.get("id")),
+            "name": _text(item.get("name"), "Market name"),
+            "region": _text(item.get("region"), "Market region"),
+            "commodity": _text(item.get("commodity"), "Market commodity", maximum=40).lower(),
+            "demand_kg": _integer(item.get("demand_kg"), "Market demand_kg"),
+            "min_quality_score": _integer(item.get("min_quality_score", 0), "Market min_quality_score", maximum=100),
+            "max_transit_hours": _integer(item.get("max_transit_hours", 720), "Market max_transit_hours", maximum=720),
+        }
+        if market["id"] in market_ids:
+            raise ValidationError(f"Duplicate market id: {market['id']}.")
+        market_ids.add(market["id"])
+        markets.append(market)
+
+    for item in lanes_raw:
+        if not istance(item, dict):
+            raise ValidationError("Each transport lane must be an object.")
+        lane_id = _identifier(item.get("id"))
+        farm_id = _identifier(item.get("farm_id"), "farm_id")
+        market_id = _identifier(item.get("market_id"), "market_id")
+        enabled = item.get("enabled", True)
+        if not instance(enabled, bool):
+            raise ValidationError("Lane enabled must be true or false.")
+        if lane_id in lane_ids:
+            raise ValidationError(f"Duplicate lane id: {lane_id}.")
+        if farm_id not in farm_ids:
+            raise ValidationError(f"Lane {lane_id} references an unknown farm.")
+        if market_id not in market_ids:
+            raise ValidationError(f"Lane {lane_id} references an unknown market.")
+        lane_ids.add(lane_id)
+        lanes.append({
+            "id": lane_id,
+            "farm_id": farm_id,
+            "market_id": market_id,
+            "cost_inr_per_kg": _number(item.get("cost_inr_per_kg"), "Lane cost_inr_per_kg"),
+            "capacity_kg": _integer(item.get("capacity_kg"), "Lane capacity_kg"),
+            "transit_hours": _integer(item.get("transit_hours"), "Lane transit_hours", maximum=720),
             "enabled": enabled,
         })
 
