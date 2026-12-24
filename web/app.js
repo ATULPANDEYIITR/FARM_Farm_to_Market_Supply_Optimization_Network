@@ -40,7 +40,7 @@ async function api(path, options = {}) {
 }
 function setBusy(value) {
   state.busy = value;
-  $$$('[data-action="run-optimizer"]'').forEach(button => {
+  $('[data-action="run-optimizer"]').forEach(button => {
     button.disabled = value;
     button.textContent = value ? "Optimizing…" : "✳  Run optimization";
   });
@@ -410,7 +410,7 @@ function renderScenarios(payload) {
   panel.append(guidance); target.append(panel);
 }
 async function runScenarios() {
-  const button = $$('[data-action="run-scenarios"]'');
+  const button = $$('[data-action="run-scenarios"]');
   if (button) { button.disabled = true; button.textContent = "Comparing…"; }
   try {
     const penalties = [0, 0.02, 0.05, 0.1, 0.25, 0.5];
@@ -463,8 +463,8 @@ async function loadWorkspace() {
 function wireEvents() {
   $$(".nav-item").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
   $$("[data-view-link]").forEach(button => button.addEventListener("click", () => setView(button.dataset.viewLink)));
-  $$('[data-action="run-optimizer"]'').forEach(button => button.addEventListener("click", () => { setView("optimizer"); runOptimization(); }));
-  $$('[data-action="run-scenarios"]'').forEach(button => button.addEventListener("click", () => { setView("optimizer"); runScenarios(); }));
+  $$('[data-action="run-optimizer"]').forEach(button => button.addEventListener("click", () => { setView("optimizer"); runOptimization(); }));
+  $$('[data-action="run-scenarios"]').forEach(button => button.addEventListener("click", () => { setView("optimizer"); runScenarios(); }));
   $("#view-network").addEventListener("click", event => {
     const button = event.target.closest("[data-record-action]");
     if (!button) return;
