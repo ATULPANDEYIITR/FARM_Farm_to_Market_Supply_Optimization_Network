@@ -485,6 +485,9 @@ async function loadWorkspace() {
 function wireEvents() {
   $$(".nav-item").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
   $$("[data-view-link]").forEach(button => button.addEventListener("click", () => setView(button.dataset.viewLink)));
+  $("#view-overview").addEventListener("click", event => {
+    if (event.target.closest('[data-action="run-optimizer"]')) { setView("optimizer"); runOptimization(); }
+  });
   $("#view-optimizer").addEventListener("click", event => {
     if (event.target.closest('[data-action="run-optimizer"]')) { setView("optimizer"); runOptimization(); return; }
     if (event.target.closest('[data-action="run-scenarios"]')) { setView("optimizer"); runScenarios(); return; }
