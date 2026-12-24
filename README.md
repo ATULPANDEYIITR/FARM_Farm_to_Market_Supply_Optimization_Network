@@ -149,7 +149,7 @@ ctest --test-dir build --output-on-failure
 ./build/farm_optimizer --self-test
 ~~~
 
-On Windows, the executable is typically build\Release\farm_optimizer.exe for multi-configuration generators or build\\farm_optimizer.exe for single-configuration generators.
+On Windows, the executable is typically build\Release\farm_optimizer.exe for multi-configuration generators or build\farm_optimizer.exe for single-configuration generators.
 
 ## Local Docker deployment
 
