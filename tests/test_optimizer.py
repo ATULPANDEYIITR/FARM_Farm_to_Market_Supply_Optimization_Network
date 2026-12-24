@@ -33,7 +33,7 @@ class OptimizerTests(unittest.TestCase):
         self.assertEqual(result["unfilled_demand_kg"], 1700)
         self.assertEqual(result["shipped_kg"] + result["unfilled_demand_kg"], result["total_demand_kg"])
         self.assertGreater(result["total_cost_inr"], 0)
-        self.assertEqual(len(result["lane_diagnostics"]), 10)
+        self.assertEqual(len(result["lane_diagnostics"]), 11)
         self.assertEqual(len(result["market_analysis"]), 10)
         self.assertTrue(all(item["eligible"] for item in result["lane_diagnostics"]))
         self.assertIn("optimization_explanation", result)
