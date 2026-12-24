@@ -127,6 +127,110 @@ function renderAllocationTable(container, allocations, limit) {
   });
   table.append(body); container.append(table);
 }
+function actionButton(action, collection, record, label) {
+  const button = element("button", "record-action", label);
+  button.type = "button";
+  button.dataset.recordAction = action;
+  button.dataset.collection = collection;
+  button.dataset.recordId = record.id;
+  return button;
+}
+function openRecordEditor(collection, record) {
+  const definitions = {
+    farms: [
+      ["name", "Farm name", "text"], ["region", "Region", "text"], ["commodity", "Commodity", "text"],
+      ["available_kg", "Available quantity (kg)", "number", 0, 1000000000, 1],
+      ["quality_score", "Quality score", "number", 0, 100, 1]
+    ],
+    markets: [
+      ["name", "Market name", "text"], ["region", "Region", "text"], ["commodity", "Commodity", "text"],
+      ["demand_kg", "Demand (kg)", "number", 0, 1000000000, 1],
+      ["min_quality_score", "Minimum quality", "number", 0, 100, 1],
+      ["max_transit_hours", "Maximum transit (hours)", "number", 0, 720, 1]
+    ],
+    lanes: [
+      ["cost_inr_per_kg", "Cost (INR / kg)", "number", 0, 1000000, 0.01],
+      ["capacity_kg", "Capacity (kg)", "number", 0, 1000000000, 1],
+      ["transit_hours", "Transit hours", "number", 0, 720, 1],
+      ["enabled", "Lane enabled", "checkbox"]
+    ]
+  };
+  const dialog = $("#edit-dialog");
+  const form = $("#edit-form");
+  form.dataset.collection = collection;
+  form.dataset.recordId = record.id;
+  $("#edit-dialog-title").textContent = "Edit " + (collection === "farms" ? "farm" : collection === "markets" ? "market" : "transport lane");
+  const fields = $("#edit-fields"); fields.replaceChildren();
+  definitions[collection].forEach(([key, title, type, minimum, maximum, step]) => {
+    const label = element("label", "edit-field");
+    label.append(element("span", "", title));
+    const input = document.createElement("input");
+    input.className = "edit-field-control";
+    input.name = key;
+    input.type = type;
+    if (type === "checkbox") input.checked = Boolean(record[key]);
+    else {
+      input.value = String(record[key] ?? "");
+      input.required = true;
+      if (minimum !== undefined) input.min = String(minimum);
+      if (maximum !== undefined) input.max = String(maximum);
+      if (step !== undefined) input.step = String(step);
+      if (type === "text") input.maxLength = key === "commodity" ? 40 : 80;
+    }
+    label.append(input); fields.append(label);
+  });
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+}
+async function saveRecordEdit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const collection = form.dataset.collection;
+  const recordId = form.dataset.recordId;
+  const patch = {};
+  $(".edit-field-control", form).forEach(input => {
+    patch[input.name] = input.type === "checkbox" ? input.checked : input.type === "number" ? Number(input.value) : input.value.trim();
+  });
+  const button = $("button[type='submit']", form); button.disabled = true;
+  try {
+    const response = await api("/api/" + collection + "/" + encodeURIComponent(recordId), { method: "PATCH", body: patch });
+    closeEditor(); state.result = null; await refreshNetwork(); await runOptimization(false);
+    toast(response.audit_recorded ? "Record updated and audit event saved." : "Record updated. Audit log could not be written.");
+  } catch (error) { toast(error.message || "Record could not be updated.", true); }
+  finally { button.disabled = false; }
+}
+function closeEditor() {
+  const dialog = $("#edit-dialog");
+  if (typeof dialog.close === "function" && dialog.open) dialog.close();
+  else dialog.removeAttribute("open");
+}
+async function deleteRecord(collection, recordId, name) {
+  if (!window.confirm("Delete " + name + "? This cannot be undone from the local workspace.")) return;
+  try {
+    const response = await api("/api/" + collection + "/" + encodeURIComponent(recordId), { method: "DELETE" });
+    state.result = null; await refreshNetwork(); await runOptimization(false);
+    toast(response.audit_recorded ? "Record deleted and audit event saved." : "Record deleted. Audit log could not be written.");
+  } catch (error) { toast(error.message || "Record could not be deleted.", true); }
+}
+function renderActivity(events) {
+  const target = $("#activity-list");
+  if (!target) return;
+  target.replaceChildren();
+  if (!events || !events.length) {
+    target.append(element("div", "empty-state", "No changes have been recorded in this workspace yet."));
+    return;
+  }
+  events.slice(0, 8).forEach(event => {
+    const row = element("div", "activity-row");
+    const mark = element("span", "activity-mark", event.action === "delete" ? "−" : event.action === "reset" ? "↺" : event.action === "update" ? "✎" : "+");
+    const details = element("div", "activity-details");
+    const action = event.action === "reset" ? "Restored demonstration data" : event.action.charAt(0).toUpperCase() + event.action.slice(1) + " " + (event.resource_type || "record");
+    details.append(element("strong", "", action), element("small", "", event.resource_id || "Entire network"));
+    const timestamp = new Date(event.occurred_at);
+    row.append(mark, details, element("time", "activity-time", Number.isNaN(timestamp.getTime()) ? "Unknown time" : new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(timestamp)));
+    target.append(row);
+  });
+}
 function renderNetwork() {
   if (!state.network) return;
   const network = state.network;
@@ -148,7 +252,7 @@ function renderNetwork() {
     main.append(element("span", "entity-avatar", farm.commodity.slice(0, 2)));
     const info = element("div"); info.append(element("strong", "", farm.name), element("small", "", farm.region + " · " + formatCommodity(farm.commodity))); main.append(info);
     const value = element("div", "entity-value"); value.append(element("strong", "", formatKg(farm.available_kg)), element("small", "", "Quality " + farm.quality_score + "/100"));
-    card.append(main, value); farmList.append(card);
+    const actions = element("div", "record-actions"); actions.append(actionButton("edit", "farms", farm, "Edit"), actionButton("delete", "farms", farm, "Delete")); card.append(main, value, actions); farmList.append(card);
   });
   const marketList = $("#market-list"); marketList.replaceChildren();
   network.markets.forEach(market => {
@@ -157,7 +261,7 @@ function renderNetwork() {
     main.append(element("span", "entity-avatar", market.commodity.slice(0, 2)));
     const info = element("div"); info.append(element("strong", "", market.name), element("small", "", market.region + " · " + formatCommodity(market.commodity))); main.append(info);
     const value = element("div", "entity-value"); value.append(element("strong", "", formatKg(market.demand_kg)), element("small", "", "Min quality " + market.min_quality_score));
-    card.append(main, value); marketList.append(card);
+    const actions = element("div", "record-actions"); actions.append(actionButton("edit", "markets", market, "Edit"), actionButton("delete", "markets", market, "Delete")); card.append(main, value, actions); marketList.append(card);
   });
   const laneList = $("#lane-list"); laneList.replaceChildren();
   const farms = new Map(network.farms.map(item => [item.id, item]));
@@ -173,7 +277,7 @@ function renderNetwork() {
     card.append(title, element("small", "", (farm ? farm.commodity : "Unknown") + " · " + lane.id));
     const metrics = element("div", "lane-metrics");
     metrics.append(element("span", "", formatKg(lane.capacity_kg) + " capacity"), element("span", "", lane.transit_hours + " h"), element("span", "", formatMoney(lane.cost_inr_per_kg) + "/kg"));
-    card.append(metrics); laneList.append(card);
+    card.append(metrics); const actions = element("div", "record-actions"); actions.append(actionButton("edit", "lanes", lane, "Edit"), actionButton("delete", "lanes", lane, "Delete")); card.append(actions); laneList.append(card);
   });
   fillLaneSelects();
 }
@@ -229,13 +333,96 @@ function renderOptimizer() {
     gapPanel.append(list);
   }
   detailGrid.append(costPanel, gapPanel); target.append(detailGrid);
+  const diagnosticsPanel = element("article", "panel result-panel");
+  diagnosticsPanel.append(element("div", "panel-kicker", "CONSTRAINT EXPLAINABILITY"), element("h2", "", "Why routes were included or excluded"));
+  const rejected = result.lane_diagnostics.filter(item => !item.eligible);
+  const diagnosticSummary = element("p", "diagnostic-summary", result.lane_diagnostics.length - rejected.length + " of " + result.lane_diagnostics.length + " lanes are currently eligible. " + rejected.length + " lanes are excluded by one or more rules.");
+  diagnosticsPanel.append(diagnosticSummary);
+  const details = element("details", "diagnostic-details");
+  const summary = element("summary", "", "View all lane diagnostics");
+  details.append(summary);
+  const diagnosticTableWrap = element("div", "table-container");
+  const diagnosticTable = element("table", "allocation-table");
+  const diagnosticHead = element("thead"); const diagnosticHeadRow = element("tr");
+  ["Lane", "Connection", "Status", "Reason"].forEach(label => diagnosticHeadRow.append(element("th", "", label)));
+  diagnosticHead.append(diagnosticHeadRow); diagnosticTable.append(diagnosticHead);
+  const diagnosticBody = element("tbody");
+  result.lane_diagnostics.forEach(item => {
+    const row = element("tr");
+    row.append(element("td", "", item.lane_id), element("td", "", item.farm_name + " → " + item.market_name),
+      element("td", "", item.eligible ? "Eligible" : "Excluded"),
+      element("td", "", item.eligible ? "Meets all hard constraints." : item.reasons.join(" ")));
+    diagnosticBody.append(row);
+  });
+  diagnosticTable.append(diagnosticBody); diagnosticTableWrap.append(diagnosticTable); details.append(diagnosticTableWrap);
+  diagnosticsPanel.append(details);
+  const marketTable = element("table", "allocation-table");
+  const marketHead = element("thead"); const marketRow = element("tr");
+  ["Market", "Demand", "Allocated", "Unfilled", "Analysis"].forEach(label => marketRow.append(element("th", "", label)));
+  marketHead.append(marketRow); marketTable.append(marketHead);
+  const marketBody = element("tbody");
+  result.market_analysis.forEach(item => {
+    const row = element("tr");
+    row.append(element("td", "", item.market_name), element("td", "", formatKg(item.demand_kg)),
+      element("td", "", formatKg(item.allocated_kg)), element("td", "", formatKg(item.unfilled_kg)),
+      element("td", "", item.explanation));
+    marketBody.append(row);
+  });
+  marketTable.append(marketBody);
+  const marketWrap = element("div", "table-container"); marketWrap.append(marketTable); diagnosticsPanel.append(element("h3", "subsection-title", "Market feasibility review"), marketWrap);
+  target.append(diagnosticsPanel);
   const assumptions = element("article", "panel result-panel"); assumptions.append(element("div", "panel-kicker", "MODEL NOTES"), element("h2", "", "How to read this plan"));
   const list = element("ul", "assumption-list"); result.assumptions.forEach(item => list.append(element("li", "", item))); assumptions.append(list); target.append(assumptions);
 }
 function renderAll() { renderOverview(); renderNetwork(); renderOptimizer(); }
+function renderScenarios(payload) {
+  const target = $("#scenario-results");
+  target.replaceChildren();
+  if (!payload || !payload.scenarios) return;
+  const panel = element("article", "panel scenario-panel");
+  const heading = element("div", "panel-heading");
+  const headingCopy = element("div");
+  headingCopy.append(element("div", "panel-kicker", "WHAT-IF ANALYSIS"), element("h2", "", "Freshness sensitivity comparison"),
+    element("p", "", payload.scenarios.length + " scenarios · identical network snapshot"));
+  heading.append(headingCopy, element("span", "panel-chip", "Scenario set"));
+  panel.append(heading);
+  const tableWrap = element("div", "table-container");
+  const table = element("table", "allocation-table");
+  const head = element("thead"); const headRow = element("tr");
+  ["Scenario", "Penalty / kg-hour", "Shipped", "Fulfilment", "Transport cost", "Avg. transit", "Changed lanes"].forEach(label => headRow.append(element("th", "", label)));
+  head.append(headRow); table.append(head);
+  const body = element("tbody");
+  payload.scenarios.forEach(item => {
+    const row = element("tr");
+    row.append(element("td", "", item.scenario_id + (item.scenario_id === payload.baseline_scenario_id ? " · baseline" : "")),
+      element("td", "", moneyFormat(item.freshness_penalty_inr_per_kg_hour)),
+      element("td", "", formatKg(item.shipped_kg)),
+      element("td", "", item.fulfillment_pct.toFixed(1) + "%"),
+      element("td", "", formatMoney(item.transport_cost_inr)),
+      element("td", "", item.average_transit_hours + " h"),
+      element("td", "", String(item.changed_lane_count_vs_baseline)));
+    body.append(row);
+  });
+  table.append(body); tableWrap.append(table); panel.append(tableWrap);
+  panel.append(element("p", "scenario-caveat", "Decision note: transport cost and transit time are directly comparable. Modeled total cost includes a different freshness penalty in each scenario, so it is not a like-for-like market price."));
+  const guidance = element("ul", "assumption-list");
+  payload.comparison_guidance.slice(0, 3).forEach(item => guidance.append(element("li", "", item)));
+  panel.append(guidance); target.append(panel);
+}
+async function runScenarios() {
+  const button = $('[data-action="run-scenarios"]');
+  if (button) { button.disabled = true; button.textContent = "Comparing…"; }
+  try {
+    const penalties = [0, 0.02, 0.05, 0.1, 0.25, 0.5];
+    const payload = await api("/api/scenarios", { method: "POST", body: { freshness_penalties: penalties } });
+    renderScenarios(payload);
+    toast("Scenario comparison completed.");
+  } catch (error) { toast(error.message || "Scenario analysis failed.", true); }
+  finally { if (button) { button.disabled = false; button.textContent = "Compare scenarios"; } }
+}
 async function refreshNetwork() {
-  const responses = await Promise.all([api("/api/network"), api("/api/dashboard")]);
-  state.network = responses[0]; state.summary = responses[1]; renderAll();
+  const responses = await Promise.all([api("/api/network"), api("/api/dashboard"), api("/api/audit?limit=20")]);
+  state.network = responses[0]; state.summary = responses[1]; renderAll(); renderActivity(responses[2].events);
 }
 async function runOptimization(showMessage = true) {
   if (state.busy) return;
@@ -256,14 +443,14 @@ async function submitRecord(form, endpoint, prefix, build) {
     record.id = newId(prefix, record.name || (record.farm_id + "-" + record.market_id));
     const response = await api(endpoint, { method: "POST", body: record });
     state.network = response.network; state.summary = await api("/api/dashboard"); state.result = null;
-    form.reset(); renderAll(); toast("Record saved to the local network.");
+    form.reset(); await refreshNetwork(); await runOptimization(false); toast("Record saved to the local network.");
   } catch (error) { toast(error.message || "Record could not be saved.", true); }
   finally { button.disabled = false; }
 }
 async function loadWorkspace() {
   try {
-    const responses = await Promise.all([api("/api/health"), api("/api/network"), api("/api/dashboard")]);
-    state.network = responses[1]; state.summary = responses[2];
+    const responses = await Promise.all([api("/api/health"), api("/api/network"), api("/api/dashboard"), api("/api/audit?limit=20")]);
+    state.network = responses[1]; state.summary = responses[2]; renderActivity(responses[3].events);
     $("#sidebar-status-text").textContent = "Engine online · v" + responses[0].version;
     $("#current-date").textContent = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date());
     renderAll(); await runOptimization(false);
@@ -274,7 +461,23 @@ async function loadWorkspace() {
 function wireEvents() {
   $$(".nav-item").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
   $$("[data-view-link]").forEach(button => button.addEventListener("click", () => setView(button.dataset.viewLink)));
-  $$('[data-action="run-optimizer"]').forEach(button => button.addEventListener("click", () => { setView("optimizer"); runOptimization(); }));
+  $('[data-action="run-optimizer"]').forEach(button => button.addEventListener("click", () => { setView("optimizer"); runOptimization(); }));
+  $('[data-action="run-scenarios"]').forEach(button => button.addEventListener("click", () => { setView("optimizer"); runScenarios(); }));
+  $("#view-network").addEventListener("click", event => {
+    const button = event.target.closest("[data-record-action]");
+    if (!button) return;
+    const collection = button.dataset.collection;
+    const recordId = button.dataset.recordId;
+    const records = state.network ? state.network[collection] : [];
+    const record = records.find(item => item.id === recordId);
+    if (!record) { toast("The selected record is no longer available.", true); return; }
+    if (button.dataset.recordAction === "edit") openRecordEditor(collection, record);
+    else deleteRecord(collection, recordId, record.name || record.id);
+  });
+  $("#edit-form").addEventListener("submit", saveRecordEdit);
+  $("#edit-close").addEventListener("click", closeEditor);
+  $("#edit-cancel").addEventListener("click", closeEditor);
+  $("#edit-dialog").addEventListener("click", event => { if (event.target === $("#edit-dialog")) closeEditor(); });
   $("#mobile-menu").addEventListener("click", () => $("#sidebar").classList.toggle("is-open"));
   $("#freshness-penalty").addEventListener("input", event => { $("#penalty-output").textContent = Number(event.target.value).toFixed(2); });
   $("#add-farm-form").addEventListener("submit", event => {
@@ -293,7 +496,7 @@ function wireEvents() {
     if (!window.confirm("Restore the original demonstration dataset? Current local records will be replaced.")) return;
     try {
       const response = await api("/api/reset", { method: "POST", body: {} });
-      state.network = response.network; state.summary = await api("/api/dashboard"); state.result = null; renderAll(); toast("Demonstration network restored.");
+      state.network = response.network; state.summary = await api("/api/dashboard"); state.result = null; await refreshNetwork(); await runOptimization(false); toast("Demonstration network restored.");
     } catch (error) { toast(error.message || "Could not restore the demonstration network.", true); }
   });
 }
