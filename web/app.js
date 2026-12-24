@@ -463,8 +463,10 @@ async function loadWorkspace() {
 function wireEvents() {
   $$(".nav-item").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
   $$("[data-view-link]").forEach(button => button.addEventListener("click", () => setView(button.dataset.viewLink)));
-  $$('[data-action="run-optimizer"]').forEach(button => button.addEventListener("click", () => { setView("optimizer"); runOptimization(); }));
-  $$('[data-action="run-scenarios"]').forEach(button => button.addEventListener("click", () => { setView("optimizer"); runScenarios(); }));
+  $("#view-optimizer").addEventListener("click", event => {
+    if (event.target.closest('[data-action="run-optimizer"]')) { setView("optimizer"); runOptimization(); return; }
+    if (event.target.closest('[data-action="run-scenarios"]')) { setView("optimizer"); runScenarios(); }
+  });
   $("#view-network").addEventListener("click", event => {
     const button = event.target.closest("[data-record-action]");
     if (!button) return;
