@@ -24,7 +24,7 @@ class RecordConflict(ValueError):
 _EDITABLE_FIELDS = {
     "farms": {"name", "region", "commodity", "available_kg", "quality_score"},
     "markets": {"name", "region", "commodity", "demand_kg", "min_quality_score", "max_transit_hours"},
-    "lanes": {"cost_inr_per_kg", "capacity_kg", "transit_hours", "enabled"},
+    "lanes": {"farm_id", "market_id", "cost_inr_per_kg", "capacity_kg", "transit_hours", "enabled"},
 }
 
 
