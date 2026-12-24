@@ -14,7 +14,7 @@ class DomainValidationTests(unittest.TestCase):
 
     def test_demo_network_is_valid_and_normalized(self):
         result = validate_network(self.network)
-        self.assertEqual(result["schema_version"], 1)
+        self.assertEqual(result["schema_version"], 2)
         self.assertEqual(len(result["farms"]), 5)
         self.assertEqual(len(result["markets"]), 10)
         self.assertEqual(len(result["lanes"]), 11)
@@ -48,6 +48,37 @@ class DomainValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "arrays"):
             validate_network({"farms": [], "markets": []})
 
+
+
+    def test_legacy_v1_network_migrates_with_empty_advanced_collections(self):
+        legacy = dict(self.network)
+        legacy["schema_version"] = 1
+        legacy.pop("lots", None)
+        legacy.pop("vehicles", None)
+        result = validate_network(legacy)
+        self.assertEqual(result["schema_version"], 2)
+        self.assertEqual(result["lots"], [])
+        self.assertEqual(result["vehicles"], [])
+
+    def test_inventory_lot_cannot_exceed_farm_stock(self):
+        self.network["lots"][0]["quantity_kg"] = self.network["farms"][0]["available_kg"] + 1
+        with self.assertRaisesRegex(ValidationError, "exceed its available quantity"):
+            validate_network(self.network)
+
+    def test_inventory_lot_requires_timezone_aware_harvest_time(self):
+        self.network["lots"][0]["harvested_at"] = "2026-12-23T06:00:00"
+        with self.assertRaisesRegex(ValidationError, "include a timezone"):
+            validate_network(self.network)
+
+    def test_vehicle_capacity_must_be_positive(self):
+        self.network["vehicles"][0]["capacity_kg"] = 0
+        with self.assertRaisesRegex(ValidationError, "between 1"):
+            validate_network(self.network)
+
+    def test_market_sale_price_rejects_non_finite_values(self):
+        self.network["markets"][0]["expected_sale_price_inr_per_kg"] = float("nan")
+        with self.assertRaisesRegex(ValidationError, "between"):
+            validate_network(self.network)
 
 if __name__ == "__main__":
     unittest.main()
