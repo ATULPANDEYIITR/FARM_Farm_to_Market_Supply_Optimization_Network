@@ -25,6 +25,7 @@
     {"id": "lane-bulandshahr-delhi-potato", "farm_id": "farm-bulandshahr-potato", "market_id": "market-delhi-potato", "cost_inr_per_kg": 3.6, "capacity_kg": 4800, "transit_hours": 5, "enabled": true},
     {"id": "lane-bulandshahr-lucknow-potato", "farm_id": "farm-bulandshahr-potato", "market_id": "market-lucknow-potato", "cost_inr_per_kg": 3.1, "capacity_kg": 3000, "transit_hours": 4, "enabled": true},
     {"id": "lane-kanpur-kanpur-tomato", "farm_id": "farm-kanpur-tomato", "market_id": "market-kanpur-tomato", "cost_inr_per_kg": 1.8, "capacity_kg": 2700, "transit_hours": 2, "enabled": true},
+    {"id": "lane-kanpur-kanpur-tomato-priority", "farm_id": "farm-kanpur-tomato", "market_id": "market-kanpur-tomato", "cost_inr_per_kg": 1.9, "capacity_kg": 2600, "transit_hours": 1, "enabled": true},
     {"id": "lane-kanpur-lucknow-tomato", "farm_id": "farm-kanpur-tomato", "market_id": "market-lucknow-tomato", "cost_inr_per_kg": 2.5, "capacity_kg": 2400, "transit_hours": 3, "enabled": true},
     {"id": "lane-mango-delhi", "farm_id": "farm-lucknow-mango", "market_id": "market-delhi-mango", "cost_inr_per_kg": 7.2, "capacity_kg": 1300, "transit_hours": 10, "enabled": true},
     {"id": "lane-mango-lucknow", "farm_id": "farm-lucknow-mango", "market_id": "market-lucknow-mango", "cost_inr_per_kg": 1.2, "capacity_kg": 2000, "transit_hours": 2, "enabled": true},
