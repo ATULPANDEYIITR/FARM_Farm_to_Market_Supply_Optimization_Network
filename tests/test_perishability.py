@@ -19,9 +19,20 @@ class PerishabilityPlanningTests(unittest.TestCase):
         self.assertEqual(result["vehicle_unassigned_kg"], 0)
         self.assertEqual(result["allocated_kg"], result["vehicle_assigned_kg"])
         self.assertGreater(len(result["vehicle_assignments"]), 0)
+        lot_quantities = {item["id"]: item["quantity_kg"] for item in self.network["lots"]}
+        lane_capacities = {item["id"]: item["capacity_kg"] for item in self.network["lanes"]}
+        market_demands = {item["id"]: item["demand_kg"] for item in self.network["markets"]}
+        by_lot = {}
+        by_lane = {}
+        by_market = {}
         for allocation in result["allocations"]:
-            self.assertLessEqual(allocation["quantity_kg"], self.network["farms"][0]["available_kg"] + 1000000000)
+            by_lot[allocation["lot_id"]] = by_lot.get(allocation["lot_id"], 0) + allocation["quantity_kg"]
+            by_lane[allocation["lane_id"]] = by_lane.get(allocation["lane_id"], 0) + allocation["quantity_kg"]
+            by_market[allocation["market_id"]] = by_market.get(allocation["market_id"], 0) + allocation["quantity_kg"]
             self.assertGreaterEqual(allocation["remaining_shelf_life_at_arrival_hours"], 0)
+        self.assertTrue(all(by_lot[key] <= lot_quantities[key] for key in by_lot))
+        self.assertTrue(all(by_lane[key] <= lane_capacities[key] for key in by_lane))
+        self.assertTrue(all(by_market[key] <= market_demands[key] for key in by_market))
 
     def test_chilled_lots_need_refrigerated_fleet(self):
         network = json.loads(DEMO.read_text(encoding="utf-8"))
@@ -55,7 +66,8 @@ class PerishabilityPlanningTests(unittest.TestCase):
 
     def test_missing_market_sale_price_hides_financial_projection(self):
         network = json.loads(DEMO.read_text(encoding="utf-8"))
-        network["markets"][0]["expected_sale_price_inr_per_kg"] = 0
+        for market in network["markets"]:
+            market["expected_sale_price_inr_per_kg"] = 0
         result = optimize_perishable_network(network, planning_at=self.planning_at)
         self.assertFalse(result["financial_projection_available"])
         self.assertIsNone(result["projected_margin_inr"])
