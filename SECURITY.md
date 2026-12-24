@@ -35,3 +35,12 @@ The audit log is local operational history, not a cryptographically tamper-evide
 ## CSV export safety
 
 The shipment-plan CSV exporter prefixes text cells that begin with spreadsheet formula characters with an apostrophe. This reduces formula-injection risk when a farm or market name is opened in spreadsheet software. Exported CSV files remain operator-controlled data and should be handled under the same confidentiality rules as the local network workspace.
+
+
+## Version-2 planning data
+
+Inventory lots include harvest timestamps, quantities, shelf-life assumptions, quality-decay rates, storage requirements and procurement-cost assumptions. Vehicle records include payload, distance, transit, refrigeration, trip availability and operating costs. Market records may include expected sale prices.
+
+These values are operational inputs, not verified third-party data. The local planning API is unauthenticated and must remain behind the same loopback-only boundary unless an authenticated access layer is deployed. Treat inventory, vehicle and margin data as commercially sensitive. Back up the v2 JSON workspace and audit file together.
+
+The demand forecast is a baseline method and does not validate its assumptions against live market signals. The fleet allocation step is heuristic. Do not use the output as a dispatch instruction without human review and operational checks.
