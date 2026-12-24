@@ -33,7 +33,7 @@ class ScenarioComparisonTests(unittest.TestCase):
                 compare_scenarios(self.network, values)
 
     def test_duplicate_boolean_and_non_finite_penalties_are_rejected(self):
-        for values in ([0, 0], [0, True], [0, float("nan")], [0, float("inf")], [0, 100.01]):
+        for values in ([0, 0], [0, True], [0, float("nan")], [0, float("inf")], [0, 100.01], [0.00001, 0.00002]):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 compare_scenarios(self.network, values)
 
