@@ -93,8 +93,9 @@ class StoreTests(unittest.TestCase):
     def test_lots_and_vehicles_can_be_created_updated_and_removed(self):
         with tempfile.TemporaryDirectory() as directory:
             store = NetworkStore(Path(directory) / "network.json", SEED)
+            store.add("farms", {"id": "farm-lot-test", "name": "Lot Test Farm", "region": "Test", "commodity": "rice", "available_kg": 100, "quality_score": 90})
             lot = {
-                "id": "lot-extra", "farm_id": "farm-agra-wheat", "commodity": "wheat",
+                "id": "lot-extra", "farm_id": "farm-lot-test", "commodity": "rice",
                 "quantity_kg": 100, "harvested_at": "2026-12-24T00:00:00Z",
                 "shelf_life_hours": 720, "quality_score": 94,
                 "quality_decay_points_per_day": 0.1, "required_storage": "ambient",
