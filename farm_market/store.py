@@ -1,4 +1,4 @@
-"""Thread-safe, atomic JSON persistence for the local network workspace."""
+"""Thread-safe, atomic JSON persistence for FARM v2 network records."""
 
 from __future__ import annotations
 
@@ -23,8 +23,13 @@ class RecordConflict(ValueError):
 
 _EDITABLE_FIELDS = {
     "farms": {"name", "region", "commodity", "available_kg", "quality_score"},
-    "markets": {"name", "region", "commodity", "demand_kg", "min_quality_score", "max_transit_hours"},
-    "lanes": {"farm_id", "market_id", "cost_inr_per_kg", "capacity_kg", "transit_hours", "enabled"},
+    "markets": {"name", "region", "commodity", "demand_kg", "min_quality_score", "max_transit_hours",
+                "expected_sale_price_inr_per_kg"},
+    "lanes": {"farm_id", "market_id", "cost_inr_per_kg", "capacity_kg", "transit_hours", "distance_km", "enabled"},
+    "lots": {"farm_id", "commodity", "quantity_kg", "harvested_at", "shelf_life_hours", "quality_score",
+             "quality_decay_points_per_day", "required_storage", "procurement_cost_inr_per_kg"},
+    "vehicles": {"name", "capacity_kg", "cost_per_km_inr", "fixed_cost_per_trip_inr", "available_trips",
+                 "max_distance_km", "max_transit_hours", "refrigerated", "enabled"},
 }
 
 
@@ -36,6 +41,8 @@ class NetworkStore:
         self.data_file.parent.mkdir(parents=True, exist_ok=True)
         if self.data_file.exists():
             self._network = self._read(self.data_file)
+            if self._network.get("schema_version") != 2:
+                self._write(self._network)
         else:
             self._network = self._read(self.seed_file)
             self._write(self._network)
@@ -104,7 +111,7 @@ class NetworkStore:
             candidate = deepcopy(self._network)
             record = next((item for item in candidate[collection] if item["id"] == record_id), None)
             if record is None:
-                raise RecordNotFound(f"{collection[:-1].capitalize()} '{record_id}' was not found.")
+                raise RecordNotFound(f"{collection.rstrip('s').capitalize()} '{record_id}' was not found.")
             record.update(patch)
             validated = validate_network(candidate)
             updated = next(item for item in validated[collection] if item["id"] == record_id)
@@ -119,21 +126,19 @@ class NetworkStore:
             candidate = deepcopy(self._network)
             record = next((item for item in candidate[collection] if item["id"] == record_id), None)
             if record is None:
-                raise RecordNotFound(f"{collection[:-1].capitalize()} '{record_id}' was not found.")
+                raise RecordNotFound(f"{collection.rstrip('s').capitalize()} '{record_id}' was not found.")
             if collection == "farms":
-                linked = [lane["id"] for lane in candidate["lanes"] if lane["farm_id"] == record_id]
-                if linked:
-                    raise RecordConflict(
-                        "Farm is referenced by transport lanes. Remove or reassign these lanes first: "
-                        + ", ".join(linked[:8]) + "."
-                    )
+                linked_lanes = [lane["id"] for lane in candidate["lanes"] if lane["farm_id"] == record_id]
+                linked_lots = [lot["id"] for lot in candidate["lots"] if lot["farm_id"] == record_id]
+                if linked_lanes or linked_lots:
+                    linked = linked_lanes[:5] + linked_lots[:5]
+                    raise RecordConflict("Farm is referenced by inventory lots or transport lanes. Remove or reassign them first: " + ", ".join(linked) + ".")
             if collection == "markets":
                 linked = [lane["id"] for lane in candidate["lanes"] if lane["market_id"] == record_id]
                 if linked:
-                    raise RecordConflict(
-                        "Market is referenced by transport lanes. Remove or reassign these lanes first: "
-                        + ", ".join(linked[:8]) + "."
-                    )
+                    raise RecordConflict("Market is referenced by transport lanes. Remove or reassign them first: " + ", ".join(linked[:8]) + ".")
+            if collection == "lots" and record_id not in {item["id"] for item in candidate["lots"]}:
+                raise RecordNotFound(f"Inventory lot '{record_id}' was not found.")
             candidate[collection] = [item for item in candidate[collection] if item["id"] != record_id]
             if collection == "farms" and not candidate["farms"]:
                 raise RecordConflict("At least one farm must remain in the network.")
