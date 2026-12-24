@@ -52,7 +52,7 @@ class NetworkStore:
             raise
 
     def get(self) -> dict[str, Any]:
-        with self._lock: 
+        with self._lock:
             return deepcopy(self._network)
 
     def replace(self, payload: Any) -> dict[str, Any]:
@@ -65,7 +65,7 @@ class NetworkStore:
     def add(self, collection: str, item: dict[str, Any]) -> dict[str, Any]:
         if collection not in {"farms", "markets", "lanes"}:
             raise ValidationError("Unsupported network collection.")
-        if not instance(item, dict):
+        if not isinstance(item, dict):
             raise ValidationError("Record must be a JSON object.")
         with self._lock:
             candidate = deepcopy(self._network)
