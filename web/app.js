@@ -406,7 +406,8 @@ function renderForecast(result) {
       element("td", "", formatKg(item.planning_low_kg)), element("td", "", formatKg(item.planning_high_kg)));
     body.append(tr);
   });
-  table.append(body); target.append(element("div", "table-container")).lastChild?.append(table);
+  table.append(body);
+  const tableWrap = element("div", "table-container"); tableWrap.append(table); target.append(tableWrap);
   const note = element("p", "scenario-caveat", result.caveats.slice(0, 2).join(" "));
   target.append(note);
 }
