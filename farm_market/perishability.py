@@ -110,7 +110,7 @@ def optimize_perishable_network(
     solver = MinCostFlow(sink + 1)
     lot_nodes = {item["id"]: lot_offset + index for index, item in enumerate(lots)}
     lane_nodes = {item["id"]: lane_offset + index for index, item in enumerate(lanes)}
-    market_nodes = {item["id"]: market_offset + index for index, item in enumerate(markets)}
+    market_nodes = {item["id"]: market_offset + index for index, item in enumerate(markets.values())}
     for lot in lots:
         solver.add_edge(source, lot_nodes[lot["id"]], lot["quantity_kg"], 0)
     for lane in lanes:
