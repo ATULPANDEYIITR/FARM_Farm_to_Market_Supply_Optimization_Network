@@ -2,6 +2,30 @@
 
 All notable project changes are recorded here.
 
+## [1.1.0] - 2026-12-24
+
+### Added
+
+- Scenario sensitivity analysis across multiple freshness-penalty assumptions using one consistent network snapshot.
+- Route eligibility diagnostics identifying disabled lanes, zero capacity, commodity mismatches, quality failures, transit violations, and unavailable supply or demand.
+- Market feasibility explanations, commodity-level cost summaries, and optimizer objective transparency.
+- Full update/delete lifecycle for farms, markets, and transport lanes with referential-integrity protection.
+- Responsive record editor, delete confirmations, scenario comparison table, and recent activity timeline.
+- Append-only local JSONL audit history for successful create, update, delete, and reset operations.
+- Automated tests for scenarios, route explanations, record lifecycle, and audit history.
+
+### Changed
+
+- Application version advanced to 1.1.0.
+- Optimizer output now explains the constraints and model assumptions behind its recommendations.
+
+### Security and operational notes
+
+- Audit records contain event metadata rather than full record payloads.
+- Record IDs and schema versions remain immutable through update operations.
+- Farms and markets referenced by a transport lane cannot be deleted until the lane is removed or reassigned.
+- Scenario modeled totals use scenario-specific freshness penalties and must not be treated as directly comparable carrier prices.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added
