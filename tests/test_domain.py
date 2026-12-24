@@ -17,7 +17,7 @@ class DomainValidationTests(unittest.TestCase):
         self.assertEqual(result["schema_version"], 1)
         self.assertEqual(len(result["farms"]), 5)
         self.assertEqual(len(result["markets"]), 10)
-        self.assertEqual(len(result["lanes"]), 10)
+        self.assertEqual(len(result["lanes"]), 11)
 
     def test_duplicate_farm_id_is_rejected(self):
         self.network["farms"].append(dict(self.network["farms"][0]))
