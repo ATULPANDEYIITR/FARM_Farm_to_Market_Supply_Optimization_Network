@@ -38,6 +38,7 @@ class PerishabilityPlanningTests(unittest.TestCase):
         network = json.loads(DEMO.read_text(encoding="utf-8"))
         for vehicle in network["vehicles"]:
             vehicle["refrigerated"] = False
+            vehicle["storage_capability"] = "ambient"
         result = optimize_perishable_network(network, planning_at=self.planning_at)
         tomato_diagnostics = [
             item for item in result["lot_route_diagnostics"]
@@ -85,6 +86,23 @@ class PerishabilityPlanningTests(unittest.TestCase):
         self.assertFalse(result["financial_projection_available"])
         self.assertIsNone(result["projected_margin_inr"])
         self.assertTrue(any(item["fleet_unassigned_kg"] > 0 for item in result["fleet_shortfalls"]))
+
+
+    def test_frozen_lot_requires_freezer_capable_vehicle(self):
+        network = json.loads(DEMO.read_text(encoding="utf-8"))
+        network["farms"][0]["available_kg"] += 100
+        network["lots"].append({
+            "id": "lot-frozen-wheat-001", "farm_id": "farm-agra-wheat", "commodity": "wheat",
+            "quantity_kg": 100, "harvested_at": self.planning_at, "shelf_life_hours": 200,
+            "quality_score": 94, "quality_decay_points_per_day": 0.1,
+            "required_storage": "frozen", "procurement_cost_inr_per_kg": 20,
+        })
+        network["vehicles"] = [item for item in network["vehicles"] if item["storage_capability"] != "frozen"]
+        result = optimize_perishable_network(network, planning_at=self.planning_at)
+        diagnostics = [item for item in result["lot_route_diagnostics"] if item["lot_id"] == "lot-frozen-wheat-001"]
+        self.assertTrue(diagnostics)
+        self.assertTrue(all(not item["eligible"] for item in diagnostics))
+        self.assertTrue(any("No enabled vehicle" in " ".join(item["reasons"]) for item in diagnostics))
 
 if __name__ == "__main__":
     unittest.main()
