@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from farm_market.domain import ValidationError
-from farm_market.store import NetworkStore
+from farm_market.store import NetworkStore, RecordConflict, RecordNotFound
 
 
 SEED = Path(__file__).resolve().parents[1] / "farm_market" / "data" / "demo_network.json"
@@ -38,6 +38,44 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(len(result["farms"]), 5)
             self.assertFalse(any(item["id"] == "farm-extra" for item in result["farms"]))
 
+
+
+    def test_update_validates_and_persists_editable_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data_file = Path(directory) / "network.json"
+            store = NetworkStore(data_file, SEED)
+            updated = store.update("farms", "farm-agra-wheat", {"available_kg": 11500, "quality_score": 95})
+            self.assertEqual(updated["available_kg"], 11500)
+            reloaded = NetworkStore(data_file, SEED)
+            farm = next(item for item in reloaded.get()["farms"] if item["id"] == "farm-agra-wheat")
+            self.assertEqual(farm["quality_score"], 95)
+
+    def test_update_rejects_identity_and_unknown_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = NetworkStore(Path(directory) / "network.json", SEED)
+            with self.assertRaises(ValidationError):
+                store.update("farms", "farm-agra-wheat", {"id": "farm-renamed"})
+            with self.assertRaises(ValidationError):
+                store.update("farms", "farm-agra-wheat", {"internal_cost": 5})
+            with self.assertRaises(RecordNotFound):
+                store.update("farms", "missing-farm", {"available_kg": 5})
+
+    def test_deletion_requires_linked_lanes_to_be_removed_first(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = NetworkStore(Path(directory) / "network.json", SEED)
+            with self.assertRaises(RecordConflict):
+                store.remove("farms", "farm-agra-wheat")
+            store.remove("lanes", "lane-agra-delhi-wheat")
+            store.remove("lanes", "lane-agra-lucknow-wheat")
+            removed = store.remove("farms", "farm-agra-wheat")
+            self.assertEqual(removed["id"], "farm-agra-wheat")
+            self.assertFalse(any(item["id"] == "farm-agra-wheat" for item in store.get()["farms"]))
+
+    def test_delete_unknown_record_returns_not_found(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = NetworkStore(Path(directory) / "network.json", SEED)
+            with self.assertRaises(RecordNotFound):
+                store.remove("lanes", "missing-lane")
 
 if __name__ == "__main__":
     unittest.main()
