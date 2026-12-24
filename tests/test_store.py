@@ -77,5 +77,16 @@ class StoreTests(unittest.TestCase):
             with self.assertRaises(RecordNotFound):
                 store.remove("lanes", "missing-lane")
 
+
+    def test_lane_reassignment_validates_new_references(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = NetworkStore(Path(directory) / "network.json", SEED)
+            updated = store.update("lanes", "lane-kanpur-kanpur-tomato", {"market_id": "market-lucknow-tomato"})
+            self.assertEqual(updated["market_id"], "market-lucknow-tomato")
+            before = store.get()
+            with self.assertRaises(ValidationError):
+                store.update("lanes", "lane-kanpur-kanpur-tomato", {"farm_id": "missing-farm"})
+            self.assertEqual(store.get(), before)
+
 if __name__ == "__main__":
     unittest.main()
