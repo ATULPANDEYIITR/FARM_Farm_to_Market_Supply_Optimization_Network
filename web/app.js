@@ -178,7 +178,7 @@ function openRecordEditor(collection, record) {
       ["available_trips", "Available trips", "number", 0, 100000, 1],
       ["max_distance_km", "Maximum distance (km)", "number", 0, 10000, 0.1],
       ["max_transit_hours", "Maximum transit (hours)", "number", 0, 720, 1],
-      ["refrigerated", "Refrigerated vehicle", "checkbox"], ["enabled", "Vehicle enabled", "checkbox"]
+      ["storage_capability", "Storage capability", "select-storage-capability"], ["enabled", "Vehicle enabled", "checkbox"]
     ]
   };
   const dialog = $("#edit-dialog");
@@ -201,8 +201,11 @@ function openRecordEditor(collection, record) {
       records.forEach(item => input.add(new Option(item.name + " · " + item.commodity, item.id)));
       input.value = record[key];
       input.required = true;
-    } else if (type === "select-storage") {
-      [["ambient", "Ambient"], ["chilled", "Chilled"], ["frozen", "Frozen"]].forEach(item => input.add(new Option(item[1], item[0])));
+    } else if (type === "select-storage" || type === "select-storage-capability") {
+      const options = type === "select-storage-capability"
+        ? [["ambient", "Ambient only"], ["chilled", "Chilled / refrigerated"], ["frozen", "Frozen transport"]]
+        : [["ambient", "Ambient"], ["chilled", "Chilled"], ["frozen", "Frozen"]];
+      options.forEach(item => input.add(new Option(item[1], item[0])));
       input.value = record[key];
       input.required = true;
     } else if (type === "checkbox") {
@@ -785,7 +788,7 @@ function wireEvents() {
       available_trips: Number(data.get("available_trips")),
       max_distance_km: Number(data.get("max_distance_km")),
       max_transit_hours: Number(data.get("max_transit_hours")),
-      refrigerated: data.get("refrigerated") === "on", enabled: true
+      storage_capability: data.get("storage_capability"), refrigerated: data.get("storage_capability") !== "ambient", enabled: true
     }));
   });
 
