@@ -13,6 +13,21 @@ from typing import Any
 from .domain import ValidationError, validate_network
 
 
+class RecordNotFound(LookupError):
+    """Raised when an operator targets a record that does not exist."""
+
+
+class RecordConflict(ValueError):
+    """Raised when a record cannot be changed without breaking references."""
+
+
+_EDITABLE_FIELDS = {
+    "farms": {"name", "region", "commodity", "available_kg", "quality_score"},
+    "markets": {"name", "region", "commodity", "demand_kg", "min_quality_score", "max_transit_hours"},
+    "lanes": {"cost_inr_per_kg", "capacity_kg", "transit_hours", "enabled"},
+}
+
+
 class NetworkStore:
     def __init__(self, data_file: Path, seed_file: Path) -> None:
         self.data_file = Path(data_file)
@@ -63,7 +78,7 @@ class NetworkStore:
             return deepcopy(self._network)
 
     def add(self, collection: str, item: dict[str, Any]) -> dict[str, Any]:
-        if collection not in {"farms", "markets", "lanes"}:
+        if collection not in _EDITABLE_FIELDS:
             raise ValidationError("Unsupported network collection.")
         if not isinstance(item, dict):
             raise ValidationError("Record must be a JSON object.")
@@ -74,6 +89,60 @@ class NetworkStore:
             self._write(validated)
             self._network = validated
             return deepcopy(self._network)
+
+    def update(self, collection: str, record_id: str, patch: Any) -> dict[str, Any]:
+        if collection not in _EDITABLE_FIELDS:
+            raise ValidationError("Unsupported network collection.")
+        if not isinstance(patch, dict) or not patch:
+            raise ValidationError("Update body must be a non-empty JSON object.")
+        if "id" in patch or "schema_version" in patch:
+            raise ValidationError("Record identifiers and schema versions cannot be changed.")
+        unknown = set(patch) - _EDITABLE_FIELDS[collection]
+        if unknown:
+            raise ValidationError("Unsupported update fields: " + ", ".join(sorted(unknown)) + ".")
+        with self._lock:
+            candidate = deepcopy(self._network)
+            record = next((item for item in candidate[collection] if item["id"] == record_id), None)
+            if record is None:
+                raise RecordNotFound(f"{collection[:-1].capitalize()} '{record_id}' was not found.")
+            record.update(patch)
+            validated = validate_network(candidate)
+            updated = next(item for item in validated[collection] if item["id"] == record_id)
+            self._write(validated)
+            self._network = validated
+            return deepcopy(updated)
+
+    def remove(self, collection: str, record_id: str) -> dict[str, Any]:
+        if collection not in _EDITABLE_FIELDS:
+            raise ValidationError("Unsupported network collection.")
+        with self._lock:
+            candidate = deepcopy(self._network)
+            record = next((item for item in candidate[collection] if item["id"] == record_id), None)
+            if record is None:
+                raise RecordNotFound(f"{collection[:-1].capitalize()} '{record_id}' was not found.")
+            if collection == "farms":
+                linked = [lane["id"] for lane in candidate["lanes"] if lane["farm_id"] == record_id]
+                if linked:
+                    raise RecordConflict(
+                        "Farm is referenced by transport lanes. Remove or reassign these lanes first: "
+                        + ", ".join(linked[:8]) + "."
+                    )
+            if collection == "markets":
+                linked = [lane["id"] for lane in candidate["lanes"] if lane["market_id"] == record_id]
+                if linked:
+                    raise RecordConflict(
+                        "Market is referenced by transport lanes. Remove or reassign these lanes first: "
+                        + ", ".join(linked[:8]) + "."
+                    )
+            candidate[collection] = [item for item in candidate[collection] if item["id"] != record_id]
+            if collection == "farms" and not candidate["farms"]:
+                raise RecordConflict("At least one farm must remain in the network.")
+            if collection == "markets" and not candidate["markets"]:
+                raise RecordConflict("At least one market must remain in the network.")
+            validated = validate_network(candidate)
+            self._write(validated)
+            self._network = validated
+            return deepcopy(record)
 
     def reset(self) -> dict[str, Any]:
         seed = self._read(self.seed_file)
