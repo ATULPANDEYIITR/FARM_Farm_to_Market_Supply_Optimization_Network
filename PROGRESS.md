@@ -38,18 +38,21 @@
 
 ## Pending and limitations
 
-- First hosted CI attempt: C++17 build, frontend syntax check, and Docker image build passed; both Python jobs failed during setup because the workflow passed an unintended leading backslash to setup-python. The matrix expression is corrected. The follow-up run for the corrected workflow is queued; hosted Python results remain unverified.
+- Final hosted CI run 51506178679 passed on commit 156698967b758e3cc0a1514e99b8e32a8f2cac2e. Both Python 3.11 and 3.13 jobs passed all 82 tests and `main.py check`; frontend syntax, C++17 build/CTest and Docker image build also passed. An earlier intermediate 2.0 run exposed a market-node mapping bug and an invalid stock-reduction test; both were corrected before this successful run.
 - Docker is not installed locally; CI contains a Docker image build job.
 - Fresh Git clone was blocked because the local execution environment could not resolve github.com. GitHub reads/writes were performed through the connected repository integration and a clean independent source copy was tested.
 - The GitHub integration has no tag-creation action. The original commit is preserved on backup-before-agent; no backup or release tag was created.
 - No hosting target or deployment credentials were configured. No public deployment or new paid service was created.
 - The application has no authentication, authorization, or TLS termination and is not ready for direct internet exposure. See SECURITY.md.
 
-## Next steps
+## Final status and remaining limitations
 
-- Confirm the queued GitHub Actions run completes successfully for both Python versions, frontend syntax, native C++17 tests, and Docker image build.
-- Re-read key committed files from main and verify the final commit head.
-- Record the exact final CI outcome and remaining deployment/tag limitations here.
+- [x] Latest implementation files and documentation re-read from main.
+- [x] Backup branch still points to original baseline commit.
+- [x] No secrets, paid-service dependencies, repository visibility changes, or license changes introduced.
+- [ ] Create 2.0.0 release tag; the connected GitHub integration does not expose tag creation.
+- [ ] Public deployment; no hosting target or deployment credentials were configured. Docker image build passed but was not published.
+- [ ] Add authentication, authorization, and TLS before any network-facing deployment. The application remains local-first and unauthenticated.
 
 
 ## Advanced development release 1.1.0
@@ -72,7 +75,7 @@
 
 ## Advanced release verification notes
 
-- FARM 1.1.0 contained 51 tests. FARM 2.0.0 expands the suite to 82 test methods; this is a source count, not a pass claim until hosted Actions finishes.
+- FARM 2.0.0 contains 82 automated test methods, all passed in both supported Python CI versions.
 - Scenario comparisons report transport cost, flow, fulfilment and transit separately. They explicitly warn that modeled totals across different freshness-penalty assumptions are not like-for-like carrier prices.
 - Audit entries intentionally omit complete record payloads and are operational metadata, not a tamper-evident compliance ledger.
 
@@ -90,7 +93,16 @@
 - [x] Added CLI perishable-optimize command and v2 readiness details in check.
 - [x] Added v2 CRUD endpoints for lots and vehicles.
 - [x] Added tests for schema migration, forecast validation, lot constraints, expiry, market transit windows, ambient/chilled/frozen capability, fleet assignments, fleet shortfalls, financial-projection safeguards, v2 CLI commands and UI controls.
-- [ ] Verify the latest FARM 2.0 GitHub Actions run and resolve any failures without weakening tests.
+- [x] Verify FARM 2.0 GitHub Actions run 51506178679; all five CI jobs passed.
+
+## FARM 2.0 verification outcome
+
+- CI run: https://github.com/ATULPANDEYIITR/FARM_Farm_to_Market_Supply_Optimization_Network/actions/runs/51506178679
+- Python: both 3.11 and 3.13 passed; 82 tests per version.
+- Frontend: Node syntax check passed.
+- Native: CMake build and CTest self-test passed.
+- Container: Docker image build passed; image was not published.
+- The latest verification applies to code commit 156698967b758e3cc0a1514e99b8e32a8f2cac2e. Documentation updates are being committed separately.
 
 ## FARM 2.0 model limitations
 

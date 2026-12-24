@@ -20,7 +20,7 @@ Deliver a local-first farm-to-market planning application that helps operators u
 - [x] Server listens on loopback by default; remote binding requires explicit opt-in.
 - [x] Python tests cover validation, optimization, persistence, API behavior, and edge cases.
 - [x] C++17 reference optimizer builds with CMake and a CTest self-test.
-- [ ] Hosted CI is green for Python, JavaScript, C++17, and Docker image build.
+- [x] Hosted CI is green for Python 3.11, Python 3.13, JavaScript syntax, C++17 build/self-test, and Docker image build (run 51506178679).
 - [x] Docker uses a non-root user, read-only root filesystem, loopback-only host publishing, and persistent data.
 - [x] README, CHANGELOG, .env.example, .gitignore, PLAN, PROGRESS, and SECURITY document usage and deployment boundaries.
 - [x] Clean independent source-copy verification follows documented setup/build/test commands.
@@ -37,9 +37,9 @@ Deliver a local-first farm-to-market planning application that helps operators u
 3. **Operational application** — completed. Health, dashboard, network, record creation, reset, and optimization APIs implemented with request safeguards.
 4. **User interface** — completed. Responsive overview, network, optimizer, and data-management views implemented.
 5. **Native implementation** — completed. C++17 reference solver, CMake build, and CTest self-test implemented.
-6. **Quality and delivery** — completed locally. Tests, CI workflow, Docker packaging, and operating/security documentation added. Hosted CI remains subject to the current GitHub Actions run.
+6. **Quality and delivery** — completed. Tests, CI workflow, Docker packaging, operating/security documentation and hosted checks are complete.
 7. **Advanced planning operations** — completed in 1.1.0. Scenario comparisons, route eligibility explanations, market feasibility diagnostics, record update/delete lifecycle, and local audit history.
-8. **FARM 2.0** — implemented. Schema v2, harvest lots, shelf-life-aware allocation, fleet feasibility, demand baseline, indicative margin calculation and Advanced Planning workspace.
+8. **FARM 2.0** — completed and CI-verified. Schema v2, harvest lots, shelf-life-aware allocation, ambient/chilled/frozen fleet feasibility, demand baseline, indicative margin safeguards, CLI workflow and Advanced Planning workspace.
 
 ## Engineering decisions
 
