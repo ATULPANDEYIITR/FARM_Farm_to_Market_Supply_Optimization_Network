@@ -162,6 +162,10 @@ def optimize_perishable_network(
                 if item["lot_id"] == lot["id"] and item["lane_id"] == lane["id"]
             ),
             "procurement_cost_inr": round(quantity * lot["procurement_cost_inr_per_kg"], 2),
+            "freshness_penalty_model_inr": round(quantity * lane["transit_hours"] * penalty, 2),
+            "expiry_pressure_model_score_inr": round(
+                quantity * max(0.0, 24 - candidate["remaining_shelf_life_at_arrival_hours"]) * 0.05, 2
+            ),
         })
 
     remaining_trips = {vehicle["id"]: vehicle["available_trips"] for vehicle in vehicles}
@@ -248,6 +252,8 @@ def optimize_perishable_network(
         "procurement_cost_inr": procurement_cost,
         "fleet_operating_cost_inr": fleet_cost,
         "modeled_operating_cost_inr": modeled_operating_cost,
+        "freshness_penalty_model_inr": round(sum(item["freshness_penalty_model_inr"] for item in allocations), 2),
+        "expiry_pressure_model_score_inr": round(sum(item["expiry_pressure_model_score_inr"] for item in allocations), 2),
         "projected_revenue_inr": round(projected_revenue, 2) if revenue_available and allocations else None,
         "projected_margin_inr": round(projected_revenue - modeled_operating_cost, 2) if revenue_available and allocations else None,
         "financial_projection_available": bool(revenue_available and allocations),
@@ -261,6 +267,7 @@ def optimize_perishable_network(
             "Harvest dates, shelf life, quality decay, procurement costs, vehicle capacities, and operating costs are operator-supplied assumptions.",
             "Lots are allocated only when the estimated remaining shelf life covers transit and arrival quality meets market minimum.",
             "Fleet assignment is an earliest-expiry-first, lowest-estimated-trip-cost heuristic; it is not a globally optimal vehicle-routing solution.",
+            "Freshness penalty and expiry pressure are optimizer decision scores, not cash expenses or carrier charges.",
             "Vehicle assignment shortfalls are reported separately; shipment allocations are not dispatch confirmations.",
             "Financial margin is shown only when every allocated market has an expected sale price greater than zero.",
             "No live traffic, weather, spot prices, vehicle telematics, or carrier availability is connected.",
