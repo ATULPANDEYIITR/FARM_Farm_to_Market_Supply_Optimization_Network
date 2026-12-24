@@ -2,39 +2,46 @@
 
 ## Product objective
 
-Deliver a local-first farm-to-market planning application that helps operators understand supply and demand, maintain a small logistics network, and generate cost-aware shipment recommendations. The application must be transparent about synthetic demonstration data and must not imply that its recommendations are live market quotations or confirmed dispatch orders.
+Deliver a local-first farm-to-market planning application that helps operators understand supply and demand, maintain a small logistics network, and generate cost-aware shipment recommendations. Synthetic demonstration data and planning-only outputs are clearly identified.
 
 ## Definition of done
 
-- [ ] A documented Python application starts from a clean checkout without third-party Python packages.
-- [ ] A responsive, accessible dashboard shows network health, supply, demand, recommended shipments, and optimization outcomes.
-- [ ] Farms, markets, and transport lanes have validated, persistent data models.
-- [ ] A deterministic capacitated minimum-cost-flow optimizer respects supply, demand, lane capacity, quality, and transit-time constraints.
-- [ ] API endpoints return consistent JSON errors, validate request size/content, and serve only known static assets.
-- [ ] The default server listens on loopback; remote binding requires an explicit opt-in.
-- [ ] Automated Python unit/integration tests cover validation, optimization, persistence, API behavior, and edge cases.
-- [ ] The C++17 native optimizer builds with CMake and has a runnable self-test.
-- [ ] CI checks Python tests/compilation, JavaScript syntax, and the C++ build/test.
-- [ ] Docker configuration supports a non-root, local-only deployment with persistent application data.
-- [ ] README, CHANGELOG, .env.example, .gitignore, PLAN, and PROGRESS explain setup, usage, configuration, architecture, deployment, and limitations.
-- [ ] A fresh-checkout verification is performed as far as the available network/runtime allows.
-- [ ] No secrets, paid-service dependencies, visibility changes, or license changes are introduced.
+- [x] Documented Python application starts without third-party Python packages.
+- [x] Responsive dashboard shows network health, supply, demand, recommended shipments, and optimization outcomes.
+- [x] Farms, markets, and transport lanes have validated, persistent data models.
+- [x] Deterministic capacitated minimum-cost-flow optimizer respects supply, demand, lane capacity, quality, and transit-time constraints.
+- [x] API validates request sizes and content, returns JSON errors, and serves only allowlisted static assets.
+- [x] Server listens on loopback by default; remote binding requires explicit opt-in.
+- [x] Python tests cover validation, optimization, persistence, API behavior, and edge cases.
+- [x] C++17 reference optimizer builds with CMake and a CTest self-test.
+- [x] CI checks Python, JavaScript, C++17, and Docker image build.
+- [x] Docker uses a non-root user, read-only root filesystem, loopback-only host publishing, and persistent data.
+- [x] README, CHANGELOG, .env.example, .gitignore, PLAN, PROGRESS, and SECURITY document usage and deployment boundaries.
+- [x] Clean independent source-copy verification follows documented setup/build/test commands.
+- [x] No secrets, paid-service dependencies, visibility changes, or license changes introduced.
 
 ## Prioritized milestones
 
-1. **Preserve and understand** — snapshot the original default-branch commit, inspect all source/configuration and record baseline findings.
-2. **Core domain and optimization** — add strict domain validation, durable local storage, and a capacitated min-cost-flow engine.
-3. **Operational application** — expose health, dashboard, network, mutation, reset, and optimization APIs with safe request handling.
-4. **User interface** — create a responsive dashboard with overview, network, optimizer, and data-management views.
-5. **Native implementation** — provide a C++17 reference optimizer with CMake and a self-test.
-6. **Quality and delivery** — add automated tests, CI, Docker packaging, security guidance, complete documentation, and final verification.
+1. **Preserve and understand** — completed. Original files and repository metadata inspected; original main head preserved on backup-before-agent.
+2. **Core domain and optimization** — completed. Validation, atomic local storage, and capacitated min-cost-flow engine implemented.
+3. **Operational application** — completed. Health, dashboard, network, record creation, reset, and optimization APIs implemented with request safeguards.
+4. **User interface** — completed. Responsive overview, network, optimizer, and data-management views implemented.
+5. **Native implementation** — completed. C++17 reference solver, CMake build, and CTest self-test implemented.
+6. **Quality and delivery** — completed locally. Tests, CI workflow, Docker packaging, and operating/security documentation added. Hosted CI and Docker build remain subject to GitHub Actions verification.
 
 ## Engineering decisions
 
-- Use the Python standard library for the server and domain layer to keep installation simple and avoid unverified third-party dependency risk.
-- Use integer kilograms and integer paise-per-kilogram-equivalent cost units internally to keep optimization deterministic; display currency as INR.
-- Treat all included farm, market, and lane records as synthetic demo data.
-- Model recommendations as planning outputs only. The app does not book vehicles, accept payments, authenticate users, or connect to live commodity markets.
-- Persist operator edits in an ignored local data directory, using atomic file replacement.
-- Do not expose an unauthenticated administrative API on a public interface. Remote binding requires an explicit opt-in and remains unsuitable for internet-facing production without authentication, TLS, and deployment hardening.
-- Preserve the existing project license state; do not add or change a license.
+- Use the Python standard library to avoid third-party dependency risk.
+- Use integer kilograms and paise-scaled cost units internally for deterministic optimization; display costs as INR.
+- Treat included farm, market, and lane records as synthetic demo data.
+- Recommendations are planning outputs only. The app does not book vehicles, accept payments, authenticate users, or connect to live commodity markets.
+- Persist operator edits in an ignored local data directory using atomic file replacement.
+- Do not expose an unauthenticated API on a public interface. Remote binding requires explicit opt-in and remains unsuitable for internet-facing production without authentication, TLS, and deployment hardening.
+- Preserve existing license state; no license file or license change was introduced.
+
+## Verification limitations
+
+- A fresh remote Git clone was blocked because this environment could not resolve github.com. An independent clean source copy was tested instead.
+- Docker is not installed locally. The image is configured and a CI image-build job is provided, but a local image build was unavailable.
+- The GitHub write integration does not expose tag creation. The original commit is preserved on a backup branch; no tag is claimed.
+- No hosting target or deployment credentials were configured. Docker Compose is provided for local deployment; no public deployment was attempted.
