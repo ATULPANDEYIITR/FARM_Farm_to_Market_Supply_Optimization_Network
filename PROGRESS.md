@@ -75,3 +75,24 @@
 - The full Python suite is expected to contain 51 tests after the 1.1.0 additions; this count is not a pass claim until the latest Actions job completes.
 - Scenario comparisons report transport cost, flow, fulfilment and transit separately. They explicitly warn that modeled totals across different freshness-penalty assumptions are not like-for-like carrier prices.
 - Audit entries intentionally omit complete record payloads and are operational metadata, not a tamper-evident compliance ledger.
+
+
+## FARM 2.0 development release
+
+- [x] Introduced v2 domain schema for traceable lots and vehicles, with lane distance and expected market sale price.
+- [x] Added migration normalization for v1 workspaces and persist-on-load upgrade to v2.
+- [x] Added demand forecasting baseline with ordered observations, damped trend, bounded horizon/history and caveats.
+- [x] Added lot-to-market allocation enforcing lot quantity, lane capacity, market demand, shelf-life and estimated arrival-quality constraints.
+- [x] Added refrigerated/ambient vehicle eligibility, payload and trip assignment heuristic with explicit unassigned kilograms.
+- [x] Added indicative procurement, line-haul, fleet cost, expected revenue and margin when prices are configured.
+- [x] Added planning summary API and Advanced Planning UI for forecasts, lots and vehicles.
+- [x] Added v2 CRUD endpoints for lots and vehicles.
+- [x] Added tests for schema migration, forecast validation, lot constraints, expiry, refrigeration, fleet assignments and UI controls.
+- [ ] Verify the latest FARM 2.0 GitHub Actions run and resolve any failures without weakening tests.
+
+## FARM 2.0 model limitations
+
+- Forecasting uses a statistical damped-trend baseline and does not capture seasonal patterns, weather or market shocks.
+- Fleet assignment is an earliest-expiry-first heuristic after lot-flow allocation, not a globally optimal vehicle routing/scheduling model.
+- Projected margins rely on operator-entered cost and sale-price assumptions and do not represent realized profit.
+- All source inventory, shelf-life, distance, quality-decay and fleet values in the demonstration network are synthetic.
