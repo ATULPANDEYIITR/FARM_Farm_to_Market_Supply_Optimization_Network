@@ -24,6 +24,11 @@ def _planning_time(value: Any) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
+def _vehicle_supports_storage(vehicle: dict[str, Any], required_storage: str) -> bool:
+    capability_rank = {"ambient": 0, "chilled": 1, "frozen": 2}
+    return capability_rank[vehicle["storage_capability"]] >= capability_rank[required_storage]
+
+
 def optimize_perishable_network(
     payload: dict[str, Any],
     *,
@@ -78,7 +83,7 @@ def optimize_perishable_network(
                 vehicle for vehicle in vehicles
                 if vehicle["max_transit_hours"] >= lane["transit_hours"]
                 and vehicle["max_distance_km"] >= lane["distance_km"]
-                and (lot["required_storage"] == "ambient" or vehicle["refrigerated"])
+                and _vehicle_supports_storage(vehicle, lot["required_storage"])
                 and vehicle["available_trips"] > 0
             ]
             if not matching_vehicles:
