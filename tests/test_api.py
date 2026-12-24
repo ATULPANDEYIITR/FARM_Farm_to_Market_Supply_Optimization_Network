@@ -154,5 +154,31 @@ class ApiIntegrationTests(unittest.TestCase):
         events = json.loads(body)["events"]
         self.assertTrue(any(event["action"] == "create" and event["resource_id"] == "farm-audit" for event in events))
 
+
+    def test_csv_export_returns_a_download_with_expected_columns(self):
+        status, headers, body = self.request("/api/exports/plan.csv")
+        self.assertEqual(status, 200)
+        self.assertIn("text/csv", headers.get("Content-Type", ""))
+        self.assertIn("attachment; filename=", headers.get("Content-Disposition", ""))
+        self.assertIn(b"lane_id,farm_id,farm_name,market_id,market_name,commodity", body)
+        self.assertIn(b"quantity_kg", body)
+
+    def test_csv_export_blocks_spreadsheet_formula_injection(self):
+        status, _, _ = self.request(
+            "/api/farms/farm-agra-wheat",
+            {"name": "=HYPERLINK(\"https://attacker.invalid\",\"click\")"},
+            {"Content-Type": "application/json"},
+            method="PATCH",
+        )
+        self.assertEqual(status, 200)
+        status, _, body = self.request("/api/exports/plan.csv")
+        self.assertEqual(status, 200)
+        self.assertIn(b"'=HYPERLINK", body)
+
+    def test_csv_export_rejects_invalid_freshness_penalty(self):
+        status, _, body = self.request("/api/exports/plan.csv?freshness_penalty_inr_per_kg_hour=fast")
+        self.assertEqual(status, 400)
+        self.assertIn("numeric", json.loads(body)["error"])
+
 if __name__ == "__main__":
     unittest.main()
