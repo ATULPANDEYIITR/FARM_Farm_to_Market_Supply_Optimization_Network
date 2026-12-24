@@ -1,21 +1,25 @@
-"""Small, hardened standard-library HTTP API and static dashboard server."""
+"""Hardened standard-library HTTP API and static dashboard server."""
 
 from __future__ import annotations
 
 import json
 import mimetypes
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from . import __version__
+from .audit import AuditLog
 from .domain import ValidationError
 from .optimizer import optimize_network
-from .store import NetworkStore
+from .scenarios import compare_scenarios
+from .store import NetworkStore, RecordConflict, RecordNotFound
 
 _MAX_BODY_BYTES = 256 * 1024
 _STATIC_FILES = {"/": "index.html", "/index.html": "index.html", "/styles.css": "styles.css", "/app.js": "app.js"}
+_RESOURCE_PATH = re.compile(r"^/api/(farms|markets|lanes)/([a-z0-9_-]{2,40})$")
 
 
 def dashboard_summary(network: dict[str, Any]) -> dict[str, Any]:
@@ -49,9 +53,10 @@ def _aggregate(records: list[dict[str, Any]], quantity_key: str) -> list[dict[st
 
 def create_handler(store: NetworkStore, web_directory: Path) -> type[BaseHTTPRequestHandler]:
     web_root = Path(web_directory).resolve()
+    audit_log = AuditLog(store.data_file.parent / "audit.jsonl")
 
     class FarmRequestHandler(BaseHTTPRequestHandler):
-        server_version = "FARM/1.0"
+        server_version = "FARM/1.1"
         sys_version = ""
 
         def log_message(self, format_string: str, *args: Any) -> None:
@@ -84,6 +89,19 @@ def create_handler(store: NetworkStore, web_directory: Path) -> type[BaseHTTPReq
         def _error(self, status: int, message: str) -> None:
             self._json(status, {"error": message})
 
+        def _audit(self, action: str, resource_type: str, resource_id: str | None = None) -> bool:
+            try:
+                audit_log.record(action, resource_type, resource_id)
+                return True
+            except OSError:
+                return False
+
+        def _mutation_response(self, status: int, payload: dict[str, Any], audit_recorded: bool) -> None:
+            payload["audit_recorded"] = audit_recorded
+            if not audit_recorded:
+                payload["audit_warning"] = "The data change succeeded, but the local audit event could not be written."
+            self._json(status, payload)
+
         def _read_json(self) -> Any:
             content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
             if content_type != "application/json":
@@ -111,7 +129,8 @@ def create_handler(store: NetworkStore, web_directory: Path) -> type[BaseHTTPReq
                 raise RequestProblem(403, "Cross-origin requests are not allowed.")
 
         def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
-            path = urlsplit(self.path).path
+            parsed = urlsplit(self.path)
+            path = parsed.path
             if path == "/api/health":
                 self._json(200, {"status": "ok", "version": __version__})
                 return
@@ -120,6 +139,18 @@ def create_handler(store: NetworkStore, web_directory: Path) -> type[BaseHTTPReq
                 return
             if path == "/api/dashboard":
                 self._json(200, dashboard_summary(store.get()))
+                return
+            if path == "/api/audit":
+                try:
+                    query = parse_qs(parsed.query)
+                    raw_limit = query.get("limit", ["50"])[0]
+                    limit = int(raw_limit)
+                    if not 1 <= limit <= 200:
+                        raise ValueError
+                except ValueError:
+                    self._error(400, "Audit limit must be a whole number between 1 and 200.")
+                    return
+                self._json(200, {"events": audit_log.recent(limit), "limit": limit})
                 return
             filename = _STATIC_FILES.get(path)
             if filename is None:
@@ -148,23 +179,82 @@ def create_handler(store: NetworkStore, web_directory: Path) -> type[BaseHTTPReq
                     result = optimize_network(store.get(), payload.get("freshness_penalty_inr_per_kg_hour", 0.02))
                     self._json(200, result)
                     return
-                if path == "/api/farms":
-                    self._json(201, {"network": store.add("farms", payload)})
+                if path == "/api/scenarios":
+                    if not isinstance(payload, dict):
+                        raise ValidationError("Scenario request must be a JSON object.")
+                    result = compare_scenarios(store.get(), payload.get("freshness_penalties"))
+                    self._json(200, result)
                     return
-                if path == "/api/markets":
-                    self._json(201, {"network": store.add("markets", payload)})
-                    return
-                if path == "/api/lanes":
-                    self._json(201, {"network": store.add("lanes", payload)})
+                if path in {"/api/farms", "/api/markets", "/api/lanes"}:
+                    collection = path.rsplit("/", 1)[1]
+                    network = store.add(collection, payload)
+                    record_id = payload.get("id") if isinstance(payload, dict) else None
+                    audit_recorded = self._audit("create", collection[:-1], record_id)
+                    self._mutation_response(201, {"network": network}, audit_recorded)
                     return
                 if path == "/api/reset":
                     if payload not in ({}, None):
                         raise ValidationError("Reset request body must be an empty object.")
-                    self._json(200, {"network": store.reset()})
+                    network = store.reset()
+                    audit_recorded = self._audit("reset", "network")
+                    self._mutation_response(200, {"network": network}, audit_recorded)
                     return
                 self._error(404, "Resource not found.")
             except RequestProblem as exc:
                 self._error(exc.status, str(exc))
+            except RecordNotFound as exc:
+                self._error(404, str(exc))
+            except RecordConflict as exc:
+                self._error(409, str(exc))
+            except ValidationError as exc:
+                self._error(400, str(exc))
+            except ValueError as exc:
+                self._error(400, str(exc))
+            except (OSError, RuntimeError) as exc:
+                self._error(500, f"The operation could not be completed: {exc}")
+
+        def do_PATCH(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
+            try:
+                self._check_origin()
+                payload = self._read_json()
+                match = _RESOURCE_PATH.fullmatch(urlsplit(self.path).path)
+                if not match:
+                    self._error(404, "Record resource not found.")
+                    return
+                collection, record_id = match.groups()
+                record = store.update(collection, record_id, payload)
+                audit_recorded = self._audit("update", collection[:-1], record_id)
+                self._mutation_response(200, {"record": record}, audit_recorded)
+            except RequestProblem as exc:
+                self._error(exc.status, str(exc))
+            except RecordNotFound as exc:
+                self._error(404, str(exc))
+            except RecordConflict as exc:
+                self._error(409, str(exc))
+            except ValidationError as exc:
+                self._error(400, str(exc))
+            except ValueError as exc:
+                self._error(400, str(exc))
+            except (OSError, RuntimeError) as exc:
+                self._error(500, f"The operation could not be completed: {exc}")
+
+        def do_DELETE(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
+            try:
+                self._check_origin()
+                match = _RESOURCE_PATH.fullmatch(urlsplit(self.path).path)
+                if not match:
+                    self._error(404, "Record resource not found.")
+                    return
+                collection, record_id = match.groups()
+                removed = store.remove(collection, record_id)
+                audit_recorded = self._audit("delete", collection[:-1], record_id)
+                self._mutation_response(200, {"deleted": removed}, audit_recorded)
+            except RequestProblem as exc:
+                self._error(exc.status, str(exc))
+            except RecordNotFound as exc:
+                self._error(404, str(exc))
+            except RecordConflict as exc:
+                self._error(409, str(exc))
             except ValidationError as exc:
                 self._error(400, str(exc))
             except ValueError as exc:
@@ -176,9 +266,6 @@ def create_handler(store: NetworkStore, web_directory: Path) -> type[BaseHTTPReq
             self._error(405, "Method not allowed.")
 
         def do_PUT(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
-            self._error(405, "Method not allowed.")
-
-        def do_DELETE(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
             self._error(405, "Method not allowed.")
 
         def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
