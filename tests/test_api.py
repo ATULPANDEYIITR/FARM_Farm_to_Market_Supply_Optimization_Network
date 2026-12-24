@@ -36,9 +36,9 @@ class ApiIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.store.reset()
 
-    def request(self, path, payload=None, headers=None):
+    def request(self, path, payload=None, headers=None, method=None):
         data = None if payload is None else json.dumps(payload).encode("utf-8")
-        request = urllib.request.Request(self.base_url + path, data=data, headers=headers or {}, method="GET" if payload is None else "POST")
+        request = urllib.request.Request(self.base_url + path, data=data, headers=headers or {}, method=method or ("GET" if payload is None else "POST"))
         try:
             with urllib.request.urlopen(request, timeout=3) as response:
                 return response.status, response.headers, response.read()
@@ -101,6 +101,58 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 415)
         self.assertIn("application/json", json.loads(body)["error"])
 
+
+
+    def test_scenario_comparison_endpoint(self):
+        status, _, body = self.request(
+            "/api/scenarios",
+            {"freshness_penalties": [0, 0.02, 0.1]},
+            {"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, 200)
+        result = json.loads(body)
+        self.assertEqual(len(result["scenarios"]), 3)
+        self.assertEqual(result["baseline_scenario_id"], "S1")
+
+    def test_scenario_endpoint_rejects_invalid_penalties(self):
+        status, _, body = self.request(
+            "/api/scenarios",
+            {"freshness_penalties": [0, 0]},
+            {"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("unique", json.loads(body)["error"])
+
+    def test_patch_and_delete_record_endpoints(self):
+        farm = {"id": "farm-lifecycle", "name": "Lifecycle Farm", "region": "Test", "commodity": "rice", "available_kg": 500, "quality_score": 95}
+        status, _, body = self.request("/api/farms", farm, {"Content-Type": "application/json"})
+        self.assertEqual(status, 201)
+        self.assertTrue(json.loads(body)["audit_recorded"])
+        status, _, body = self.request(
+            "/api/farms/farm-lifecycle",
+            {"available_kg": 450, "quality_score": 96},
+            {"Content-Type": "application/json"},
+            method="PATCH",
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(body)["audit_recorded"])
+        self.assertEqual(json.loads(body)["record"]["available_kg"], 450)
+        status, _, body = self.request("/api/farms/farm-lifecycle", method="DELETE")
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(body)["audit_recorded"])
+
+    def test_delete_referenced_farm_returns_conflict(self):
+        status, _, body = self.request("/api/farms/farm-agra-wheat", method="DELETE")
+        self.assertEqual(status, 409)
+        self.assertIn("referenced", json.loads(body)["error"])
+
+    def test_audit_endpoint_returns_recent_mutation_events(self):
+        farm = {"id": "farm-audit", "name": "Audit Farm", "region": "Test", "commodity": "rice", "available_kg": 100, "quality_score": 90}
+        self.request("/api/farms", farm, {"Content-Type": "application/json"})
+        status, _, body = self.request("/api/audit?limit=10")
+        self.assertEqual(status, 200)
+        events = json.loads(body)["events"]
+        self.assertTrue(any(event["action"] == "create" and event["resource_id"] == "farm-audit" for event in events))
 
 if __name__ == "__main__":
     unittest.main()
