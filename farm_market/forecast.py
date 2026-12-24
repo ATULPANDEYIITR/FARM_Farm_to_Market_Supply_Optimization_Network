@@ -15,6 +15,8 @@ def forecast_demand(observations: Any, horizon_periods: int = 3, window: int = 6
     """
     if not isinstance(observations, list) or len(observations) < 3:
         raise ValueError("Provide at least three historical demand observations.")
+    if len(observations) > 240:
+        raise ValueError("A maximum of 240 historical demand observations is supported.")
     if isinstance(horizon_periods, bool) or not isinstance(horizon_periods, int) or not 1 <= horizon_periods <= 12:
         raise ValueError("horizon_periods must be a whole number between 1 and 12.")
     if isinstance(window, bool) or not isinstance(window, int) or not 2 <= window <= 24:
@@ -26,8 +28,9 @@ def forecast_demand(observations: Any, horizon_periods: int = 3, window: int = 6
             raise ValueError("Each observation must be an object with period and demand_kg.")
         period = item.get("period")
         demand = item.get("demand_kg")
-        if not isinstance(period, str) or not period.strip() or len(period) > 40:
+        if not isinstance(period, str) or not period.strip() or len(period.strip()) > 40:
             raise ValueError("Every period must be a non-empty label of at most 40 characters.")
+        period = period.strip()
         if period in seen:
             raise ValueError(f"Duplicate demand period: {period}.")
         if isinstance(demand, bool) or not isinstance(demand, (int, float)):
@@ -36,7 +39,7 @@ def forecast_demand(observations: Any, horizon_periods: int = 3, window: int = 6
         if not math.isfinite(value) or value < 0 or value > 1_000_000_000:
             raise ValueError("demand_kg must be finite and between 0 and 1,000,000,000.")
         seen.add(period)
-        normalized.append((period.strip(), value))
+        normalized.append((period, value))
     if len(normalized) < 3:
         raise ValueError("Provide at least three historical demand observations.")
 
