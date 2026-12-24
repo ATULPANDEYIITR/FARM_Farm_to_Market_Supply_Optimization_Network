@@ -228,7 +228,7 @@ async function saveRecordEdit(event) {
   const collection = form.dataset.collection;
   const recordId = form.dataset.recordId;
   const patch = {};
-  $(".edit-field-control", form).forEach(input => {
+  $$(".edit-field-control", form).forEach(input => {
     patch[input.name] = input.type === "checkbox" ? input.checked : input.type === "number" ? Number(input.value) : input.type === "datetime-local" ? new Date(input.value).toISOString() : input.value.trim();
   });
   const button = $("button[type='submit']", form); button.disabled = true;
