@@ -1,0 +1,25 @@
+# Security policy
+
+## Supported deployment boundary
+
+FARM is a local-first planning application. The Python server binds to 127.0.0.1 by default. It has no user authentication, authorization, TLS termination, or multi-tenant isolation. Do not expose it directly to the public internet or an untrusted network.
+
+For trusted private deployment, place the service behind an authenticated reverse proxy, terminate TLS at that proxy, restrict access at the network layer, and review data-retention and backup policy. Setting FARM_ALLOW_REMOTE=1 only permits a non-loopback bind; it does not add authentication or make the application internet-safe.
+
+## Built-in safeguards
+
+- JSON request bodies are limited to 256 KB and must use application/json.
+- Domain values, identifiers, references, integer quantities, and numeric costs are validated before persistence or optimization.
+- Browser-originated state changes are restricted to the same origin.
+- Static serving is restricted to a fixed allowlist; arbitrary filesystem paths are not exposed.
+- Response headers include a restrictive Content Security Policy, frame denial, MIME sniffing protection, and same-origin resource policy.
+- Local data writes use a temporary file and atomic replacement.
+- Docker runs as a non-root user, drops Linux capabilities, uses a read-only root filesystem, and binds the published port to loopback.
+
+## Data considerations
+
+The included dataset is synthetic. Do not enter personal, commercially confidential, or regulated data until an appropriate access-control, encryption, backup, and retention model has been deployed.
+
+## Reporting
+
+Report suspected vulnerabilities privately to the repository owner. Include the affected version, impact, and a reproducible description. Do not publish credentials, personal data, or exploit payloads in an issue.
