@@ -23,3 +23,10 @@ The included dataset is synthetic. Do not enter personal, commercially confident
 ## Reporting
 
 Report suspected vulnerabilities privately to the repository owner. Include the affected version, impact, and a reproducible description. Do not publish credentials, personal data, or exploit payloads in an issue.
+
+
+## Audit history
+
+Successful record creation, update, deletion, and demo reset operations are recorded in \`var/audit.jsonl\` (or alongside the configured FARM_DATA_FILE). The audit file is created with owner-only permissions on supported POSIX filesystems. Events contain a generated event ID, UTC timestamp, a generic local-operator label, action, resource type, and record ID; full farm, market, and lane payloads are not duplicated into the log.
+
+The audit log is local operational history, not a cryptographically tamper-evident ledger. Protect it with the same filesystem permissions, backup controls, and retention policy as the network data. The audit endpoint is read-only and is subject to the same local-only deployment boundary as the rest of the API.

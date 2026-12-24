@@ -19,6 +19,10 @@ Deliver a local-first farm-to-market planning application that helps operators u
 - [x] README, CHANGELOG, .env.example, .gitignore, PLAN, PROGRESS, and SECURITY document usage and deployment boundaries.
 - [x] Clean independent source-copy verification follows documented setup/build/test commands.
 - [x] No secrets, paid-service dependencies, visibility changes, or license changes introduced.
+- [x] Scenario sensitivity analysis compares multiple freshness assumptions against one network snapshot.
+- [x] Optimizer explains lane eligibility, market shortfalls, and commodity-level cost contribution.
+- [x] Farms, markets, and lanes support validated updates and reference-safe deletion.
+- [x] Successful network mutations produce local audit events and API reads expose recent activity.
 
 ## Prioritized milestones
 
@@ -27,7 +31,8 @@ Deliver a local-first farm-to-market planning application that helps operators u
 3. **Operational application** — completed. Health, dashboard, network, record creation, reset, and optimization APIs implemented with request safeguards.
 4. **User interface** — completed. Responsive overview, network, optimizer, and data-management views implemented.
 5. **Native implementation** — completed. C++17 reference solver, CMake build, and CTest self-test implemented.
-6. **Quality and delivery** — completed locally. Tests, CI workflow, Docker packaging, and operating/security documentation added. Hosted CI and Docker build remain subject to GitHub Actions verification.
+6. **Quality and delivery** — completed locally. Tests, CI workflow, Docker packaging, and operating/security documentation added. Hosted CI remains subject to the current GitHub Actions run.
+7. **Advanced planning operations** — implemented in 1.1.0. Scenario comparisons, route eligibility explanations, market feasibility diagnostics, record update/delete lifecycle, and local audit history.
 
 ## Engineering decisions
 
@@ -41,7 +46,7 @@ Deliver a local-first farm-to-market planning application that helps operators u
 
 ## Verification limitations
 
-- A fresh remote Git clone was blocked because this environment could not resolve github.com. An independent clean source copy was tested instead.
+- A fresh remote Git clone was blocked in the earlier execution environment. GitHub Actions is the authoritative clean-checkout build/test path for this development round.
 - Docker is not installed locally. The image is configured and a CI image-build job is provided, but a local image build was unavailable.
 - The GitHub write integration does not expose tag creation. The original commit is preserved on a backup branch; no tag is claimed.
 - No hosting target or deployment credentials were configured. Docker Compose is provided for local deployment; no public deployment was attempted.

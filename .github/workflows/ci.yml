@@ -1,5 +1,9 @@
 name: FARM CI
 
+concurrency:
+  group: farm-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]

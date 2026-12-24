@@ -50,3 +50,25 @@
 - Confirm the queued GitHub Actions run completes successfully for both Python versions, frontend syntax, native C++17 tests, and Docker image build.
 - Re-read key committed files from main and verify the final commit head.
 - Record the exact final CI outcome and remaining deployment/tag limitations here.
+
+
+## Advanced development release 1.1.0
+
+- [x] Added scenario sensitivity comparison for 2–8 unique freshness penalty assumptions.
+- [x] Added route-level eligibility diagnostics and market feasibility explanations.
+- [x] Added commodity-level shipment and cost summaries to optimizer output.
+- [x] Added validated PATCH and DELETE APIs for farms, markets, and transport lanes.
+- [x] Added reference-safe deletion: farms and markets with linked lanes return HTTP 409.
+- [x] Added responsive record editor and delete confirmations in the dashboard.
+- [x] Added append-only local JSONL audit events for create, update, delete, and reset operations.
+- [x] Added recent activity timeline and audit read endpoint.
+- [x] Added tests for scenario comparisons, optimizer diagnostics, record lifecycle, API conflicts, and audit history.
+- [x] Bumped application version to 1.1.0 and updated README, CHANGELOG, PLAN, and SECURITY.
+- [ ] Run and verify the final hosted CI workflow against the latest main commit.
+- [ ] Review any final CI failures and correct them without weakening tests.
+
+## Advanced release verification notes
+
+- The full Python suite is expected to contain 41 tests after the 1.1.0 additions; this count is not a pass claim until the latest Actions job completes.
+- Scenario comparisons report transport cost, flow, fulfilment and transit separately. They explicitly warn that modeled totals across different freshness-penalty assumptions are not like-for-like carrier prices.
+- Audit entries intentionally omit complete record payloads and are operational metadata, not a tamper-evident compliance ledger.
