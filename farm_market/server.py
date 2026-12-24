@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import mimetypes
 import re
@@ -43,6 +45,12 @@ def dashboard_summary(network: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _csv_cell(value: Any) -> Any:
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@", "\t")):
+        return "'" + value
+    return value
+
+
 def _aggregate(records: list[dict[str, Any]], quantity_key: str) -> list[dict[str, Any]]:
     values: dict[str, int] = {}
     for record in records:
@@ -73,12 +81,15 @@ def create_handler(store: NetworkStore, web_directory: Path) -> type[BaseHTTPReq
                              "script-src 'self'; connect-src 'self'; object-src 'none'; "
                              "base-uri 'self'; frame-ancestors 'none'")
 
-        def _send(self, status: int, body: bytes, content_type: str, *, no_store: bool = True) -> None:
+        def _send(self, status: int, body: bytes, content_type: str, *, no_store: bool = True,
+                  extra_headers: dict[str, str] | None = None) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store" if no_store else "public, max-age=300")
             self._security_headers()
+            for header_name, header_value in (extra_headers or {}).items():
+                self.send_header(header_name, header_value)
             self.end_headers()
             self.wfile.write(body)
 
@@ -140,6 +151,34 @@ def create_handler(store: NetworkStore, web_directory: Path) -> type[BaseHTTPReq
             if path == "/api/dashboard":
                 self._json(200, dashboard_summary(store.get()))
                 return
+            if path == "/api/exports/plan.csv":
+                try:
+                    query = parse_qs(parsed.query)
+                    raw_penalty = query.get("freshness_penalty_inr_per_kg_hour", ["0.02"])[0]
+                    try:
+                        penalty = float(raw_penalty)
+                    except ValueError as exc:
+                        raise ValueError("Freshness penalty must be numeric.") from exc
+                    result = optimize_network(store.get(), penalty)
+                    output = io.StringIO(newline="")
+                    writer = csv.writer(output, lineterminator="\r\n")
+                    columns = [
+                        "lane_id", "farm_id", "farm_name", "market_id", "market_name", "commodity",
+                        "quantity_kg", "cost_inr_per_kg", "transit_hours", "transport_cost_inr",
+                        "freshness_cost_inr", "modeled_cost_inr",
+                    ]
+                    writer.writerow(columns)
+                    for allocation in result["allocations"]:
+                        writer.writerow([_csv_cell(allocation.get(column, "")) for column in columns])
+                    body = output.getvalue().encode("utf-8")
+                    self._send(
+                        200, body, "text/csv; charset=utf-8",
+                        extra_headers={"Content-Disposition": 'attachment; filename="farm-shipment-plan.csv"'},
+                    )
+                    return
+                except ValueError as exc:
+                    self._error(400, str(exc))
+                    return
             if path == "/api/audit":
                 try:
                     query = parse_qs(parsed.query)
