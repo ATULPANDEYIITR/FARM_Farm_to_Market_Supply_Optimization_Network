@@ -421,6 +421,8 @@ async function runScenarios() {
   finally { if (button) { button.disabled = false; button.textContent = "Compare scenarios"; } }
 }
 async function refreshNetwork() {
+  const scenarioTarget = $("#scenario-results");
+  if (scenarioTarget) scenarioTarget.replaceChildren();
   const responses = await Promise.all([api("/api/network"), api("/api/dashboard"), api("/api/audit?limit=20")]);
   state.network = responses[0]; state.summary = responses[1]; renderAll(); renderActivity(responses[2].events);
 }
