@@ -11,7 +11,7 @@ FARM is a local-first operations workspace for coordinating farm supply, market 
 - **Transport corridors:** Connect origins to destinations with capacity, estimated cost per kilogram, transit time, and enabled/paused state.
 - **Shipment optimization:** Allocate integer kilograms to minimize transport cost plus a configurable freshness penalty while respecting supply, demand, lane capacity, commodity match, farm quality, and market transit limits.
 - **Shortfall and feasibility reporting:** Inspect unfilled demand, unused farm supply, market-level bottlenecks, and route eligibility explanations.
-- **Scenario sensitivity:** Compare up to eight freshness-penalty scenarios against one fixed network snapshot, including shipped volume, transport cost, fulfilment, transit time, and route changes.
+- **Scenario sensitivity:** Compare up to eight freshness-penalty scenarios against one fixed network snapshot, including shipped volume, transport cost, fulfilment, transit time, and route changes. The synthetic tomato network includes a parallel priority corridor so the demonstration visibly responds to a faster-delivery preference.
 - **Full record lifecycle:** Update and delete farms, markets, and transport lanes with referential-integrity checks. Farms and markets cannot be deleted while transport lanes still reference them.
 - **Local audit history:** Record create, update, delete, and reset events in a restricted-permission JSONL file without copying full record payloads into the audit trail.
 - **Local persistence:** Save edits in an operator-controlled JSON workspace using atomic replacement. Restore the demonstration dataset at any time.
